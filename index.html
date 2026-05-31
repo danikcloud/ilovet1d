@@ -1,0 +1,1999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0"/>
+  <title>T1D Learning Hub</title>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/react-router-dom@5.3.4/umd/react-router-dom.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Playfair+Display:wght@400;700;900&display=swap');
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+    :root{
+      --bg:#F5F4FF;
+      --bg2:#ECEAFF;
+      --surface:#FFFFFF;
+      --surface2:#F0EEFF;
+      --border:rgba(110,80,220,0.13);
+      --text:#1E1650;
+      --text-mid:#6B62A0;
+      --text-dim:#ABA5CC;
+      --shadow:0 2px 18px rgba(110,80,220,0.09);
+      --shadow-md:0 4px 28px rgba(110,80,220,0.13);
+      --c-root:#FF6B6B;
+      --c-auto:#21BCA8;
+      --c-bs:#C49000;
+      --c-beyond:#9B59F5;
+      --c-hidden:#FF8C42;
+      --c-cure:#1DB954;
+      --c-critical:#FF1B1B;
+      --c-low:#FF3B30;
+      --c-low-mild:#FF9500;
+      --c-target:#1DB954;
+      --c-high:#FF9500;
+      --c-very-high:#FF3B30;
+      --nav:68px;
+      --r:16px;
+    }
+
+    html,body{height:100%;background:var(--bg);font-family:'Nunito',system-ui,sans-serif;color:var(--text);-webkit-font-smoothing:antialiased}
+    #root{height:100%;display:flex;flex-direction:column}
+
+    /* scrollbar */
+    ::-webkit-scrollbar{width:5px}
+    ::-webkit-scrollbar-track{background:transparent}
+    ::-webkit-scrollbar-thumb{background:rgba(110,80,220,.18);border-radius:99px}
+
+    /* ── layout ── */
+    .shell{display:flex;flex-direction:column;height:100%}
+    .page-area{flex:1;overflow-y:auto;padding-bottom:calc(var(--nav) + 10px)}
+    .page{max-width:600px;margin:0 auto;padding:20px 16px 0}
+    .page-title{font-family:'Playfair Display',Georgia,serif;font-size:1.75rem;font-weight:900;margin-bottom:3px}
+    .page-sub{font-size:.85rem;color:var(--text-mid);margin-bottom:18px;font-weight:600}
+
+    /* ── dot grid bg ── */
+    .dot-bg{
+      background-image:radial-gradient(rgba(110,80,220,.09) 1.5px,transparent 1.5px);
+      background-size:24px 24px;
+    }
+
+    /* ── bottom nav ── */
+    .bnav{
+      position:fixed;bottom:0;left:0;right:0;height:var(--nav);
+      background:rgba(255,255,255,.97);backdrop-filter:blur(20px);
+      border-top:1px solid var(--border);
+      box-shadow:0 -4px 24px rgba(110,80,220,.1);
+      display:flex;align-items:center;justify-content:space-around;
+      z-index:100;padding:0 6px;
+    }
+    .bnav-item{
+      flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+      padding:7px 4px;border:none;background:none;cursor:pointer;
+      border-radius:12px;text-decoration:none;color:var(--text-dim);
+      transition:all .2s;
+    }
+    .bnav-item.active{color:var(--c-root)}
+    .bnav-item.active .bnav-icon{transform:scale(1.22)}
+    .bnav-icon{width:22px;height:22px;transition:transform .2s}
+    .bnav-label{font-size:.63rem;font-weight:800;letter-spacing:.02em}
+    .bnav-heart{
+      display:flex;flex-direction:column;align-items:center;gap:2px;
+      padding:4px 10px;border:none;background:none;cursor:pointer;
+      text-decoration:none;flex-shrink:0;
+    }
+    .bnav-heart-icon{
+      font-size:1.55rem;line-height:1;
+      filter:drop-shadow(0 0 6px rgba(255,82,119,.5));
+      animation:heartbeat 1.4s ease-in-out infinite;
+    }
+    .bnav-heart-label{font-size:.55rem;font-weight:800;letter-spacing:.04em;color:#FF5277;}
+    @keyframes heartbeat{
+      0%,100%{transform:scale(1);}
+      14%{transform:scale(1.18);}
+      28%{transform:scale(1);}
+      42%{transform:scale(1.12);}
+      70%{transform:scale(1);}
+    }
+    .heart-nav-enter{animation:heartAppear .6s cubic-bezier(.34,1.56,.64,1) forwards;}
+    @keyframes heartAppear{
+      from{opacity:0;transform:scale(0) translateY(10px);}
+      to{opacity:1;transform:scale(1) translateY(0);}
+    }
+
+    /* ── card ── */
+    .card{
+      background:var(--surface);border:1.5px solid var(--border);
+      border-radius:var(--r);padding:18px;margin-bottom:12px;
+      box-shadow:var(--shadow);
+    }
+    .card-title{font-size:.95rem;font-weight:800;margin-bottom:10px;font-family:'Playfair Display',Georgia,serif;color:var(--text)}
+
+    /* ── buttons ── */
+    .btn{
+      display:inline-flex;align-items:center;justify-content:center;gap:7px;
+      padding:10px 20px;border-radius:12px;border:none;cursor:pointer;
+      font-family:'Nunito',sans-serif;font-size:.9rem;font-weight:800;
+      transition:all .16s;user-select:none;
+    }
+    .btn-primary{background:var(--c-root);color:#fff;box-shadow:0 4px 16px rgba(255,107,107,.35)}
+    .btn-primary:hover{filter:brightness(1.08);transform:translateY(-1px);box-shadow:0 6px 22px rgba(255,107,107,.45)}
+    .btn-ghost{background:var(--surface2);color:var(--text);border:1.5px solid var(--border)}
+    .btn-ghost:hover{background:var(--bg2)}
+    .btn-sm{padding:6px 13px;font-size:.8rem}
+
+    /* ── animations ── */
+    @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+    @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+    @keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+    @keyframes slideUp{from{transform:translateY(100%);opacity:0}to{transform:translateY(0);opacity:1}}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+    @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+
+    .fade-up{animation:fadeUp .4s cubic-bezier(.16,1,.3,1) both}
+    .fade-in{animation:fadeIn .3s ease both}
+
+    /* ── loading ── */
+    .loading{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;gap:14px;background:var(--bg)}
+    .loading-spin{width:40px;height:40px;border:3px solid rgba(255,107,107,.2);border-top-color:var(--c-root);border-radius:50%;animation:spin .8s linear infinite}
+    .loading-txt{font-size:.88rem;color:var(--text-mid);font-weight:700}
+
+    /* ══ MIND MAP ══ */
+    .mm-svg{width:100%;display:block;border-radius:var(--r)}
+    .mm-node-g{cursor:pointer;transition:transform .2s,opacity .2s}
+    .mm-node-g:hover{opacity:.85;transform-origin:center}
+
+    /* detail sheet */
+    .overlay{position:fixed;inset:0;background:rgba(20,10,60,.5);backdrop-filter:blur(8px);z-index:200;display:flex;align-items:flex-end;justify-content:center;animation:fadeIn .2s ease}
+    .sheet{
+      background:#FFFFFF;border-radius:24px 24px 0 0;
+      width:100%;max-width:600px;max-height:calc(88vh - var(--nav));overflow-y:auto;margin-bottom:var(--nav);
+      animation:slideUp .3s cubic-bezier(.16,1,.3,1);
+      border-top:2px solid var(--border);
+      box-shadow:0 -8px 40px rgba(110,80,220,.15);
+    }
+    .sheet-handle{width:44px;height:5px;background:var(--bg2);border-radius:99px;margin:14px auto 0}
+    .sheet-hdr{padding:16px 20px 14px;position:sticky;top:0;background:rgba(255,255,255,.97);z-index:1;border-bottom:1.5px solid var(--border);display:flex;align-items:center;gap:12px;backdrop-filter:blur(8px)}
+    .sheet-hdr h2{font-family:'Playfair Display',Georgia,serif;font-size:1.15rem;font-weight:900;flex:1;color:var(--text)}
+    .sheet-close{background:var(--bg2);border:none;cursor:pointer;border-radius:50%;width:32px;height:32px;color:var(--text-mid);font-size:.95rem;display:flex;align-items:center;justify-content:center;font-weight:800;transition:background .15s}
+    .sheet-close:hover{background:var(--border)}
+    .sheet-body{padding:16px 20px 28px}
+    .sheet-summary{font-style:italic;color:var(--text-mid);font-size:.9rem;line-height:1.6;border-left:3px solid;padding-left:12px;margin-bottom:16px;font-weight:600}
+    .sheet-detail{font-size:.85rem;color:var(--text-mid);line-height:1.7;margin-bottom:16px;font-weight:600}
+    .facts-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .fact-chip{background:var(--bg);border:1.5px solid var(--border);border-radius:12px;padding:9px 11px;font-size:.78rem;line-height:1.45;color:var(--text);font-weight:700}
+    .source-tag{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;background:var(--bg2);border:1.5px solid var(--border);font-size:.7rem;font-weight:700;color:var(--text-mid);margin:2px}
+    .source-link{color:var(--c-root);text-decoration:none;border-color:rgba(255,107,107,.3);background:rgba(255,107,107,.07);transition:background .15s,border-color .15s}
+    .source-link:hover{background:rgba(255,107,107,.15);border-color:rgba(255,107,107,.5)}
+
+    /* sub-nodes in sheet */
+    .subnodes{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+    .subnode{background:var(--bg);border:1.5px solid var(--border);border-radius:12px;cursor:pointer;overflow:hidden;transition:border-color .15s}
+    .subnode:hover{border-color:rgba(110,80,220,.28)}
+    .subnode-hdr{display:flex;align-items:center;gap:10px;padding:11px 14px}
+    .subnode-hdr span{font-size:.88rem;font-weight:800;color:var(--text)}
+    .subnode-body{padding:0 14px 13px;font-size:.82rem;color:var(--text-mid);line-height:1.6;display:none;font-weight:600}
+    .subnode.open .subnode-body{display:block}
+    .subnode-arrow{margin-left:auto;color:var(--text-dim);transition:transform .2s;font-size:.9rem}
+    .subnode.open .subnode-arrow{transform:rotate(180deg)}
+
+    /* ══ SIMULATOR ══ */
+    .sim-monitor{
+      background:#FFFFFF;border:1.5px solid var(--border);border-radius:var(--r);
+      padding:0;overflow:hidden;margin-bottom:12px;position:relative;
+      box-shadow:var(--shadow-md);
+    }
+    .sim-header{display:flex;align-items:center;gap:14px;padding:14px 16px 10px}
+    .sim-bg-big{font-size:3rem;font-weight:900;line-height:1;font-family:'Playfair Display',Georgia,serif}
+    .sim-unit{font-size:.75rem;color:var(--text-mid);font-weight:700;margin-bottom:4px;align-self:flex-end}
+    .sim-arrow{font-size:1.8rem;line-height:1}
+    .sim-status-badge{padding:5px 13px;border-radius:99px;font-size:.72rem;font-weight:800;margin-left:auto;flex-shrink:0}
+    .sim-time-display{font-size:.78rem;color:var(--text-mid);font-weight:700;margin-bottom:2px}
+
+    /* chart svg */
+    .chart-svg{display:block;width:100%}
+
+    /* controls row */
+    .sim-controls{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1.5px solid var(--border);flex-wrap:wrap;background:var(--bg)}
+    .speed-btn{padding:5px 11px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);cursor:pointer;font-size:.77rem;font-weight:800;color:var(--text-mid);transition:all .15s}
+    .speed-btn.active{border-color:var(--c-target);color:var(--c-target);background:rgba(29,185,84,.1)}
+
+    /* event panel */
+    .event-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+    .ev-card{
+      background:var(--surface);border:1.5px solid var(--border);border-radius:14px;
+      padding:12px;cursor:pointer;transition:all .18s;
+      display:flex;flex-direction:column;gap:4px;
+      box-shadow:0 1px 8px rgba(110,80,220,.06);
+    }
+    .ev-card:hover{border-color:rgba(110,80,220,.3);background:var(--bg2);transform:translateY(-1px);box-shadow:var(--shadow)}
+    .ev-card.active{border-color:var(--c-auto);background:rgba(33,188,168,.08)}
+    .ev-icon{font-size:1.5rem}
+    .ev-label{font-size:.82rem;font-weight:800;color:var(--text)}
+    .ev-sub{font-size:.72rem;color:var(--text-mid);font-weight:600}
+
+    .ev-options{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+    .ev-opt{
+      padding:5px 12px;border-radius:99px;border:1.5px solid var(--border);
+      background:var(--surface);cursor:pointer;font-size:.75rem;font-weight:700;
+      color:var(--text-mid);transition:all .15s;
+    }
+    .ev-opt.sel{background:var(--c-auto);border-color:var(--c-auto);color:#fff;font-weight:800}
+
+    .active-events{display:flex;flex-direction:column;gap:6px}
+    .ev-pill{
+      display:flex;align-items:center;gap:8px;padding:8px 12px;
+      background:var(--bg);border:1.5px solid var(--border);border-radius:10px;
+      font-size:.78rem;font-weight:700;
+    }
+    .ev-pill-time{margin-left:auto;font-weight:700;color:var(--text-mid);font-size:.72rem}
+
+    /* annotation bubble */
+    .annotation{
+      position:absolute;background:#FFFFFF;border:2px solid;border-radius:12px;
+      padding:8px 12px;font-size:.75rem;line-height:1.45;max-width:190px;pointer-events:none;
+      animation:fadeUp .3s ease;z-index:10;
+      box-shadow:var(--shadow-md);
+    }
+
+    /* ══ QUIZ ══ */
+    .qprog{height:6px;background:var(--bg2);border-radius:99px;margin-bottom:20px;overflow:hidden}
+    .qprog-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--c-root),var(--c-beyond));transition:width .4s ease}
+    .q-num{font-size:.72rem;color:var(--text-dim);margin-bottom:5px;font-weight:700}
+    .q-cat{font-size:.72rem;color:var(--text-mid);margin-bottom:12px;font-weight:700}
+    .q-text{font-family:'Playfair Display',Georgia,serif;font-size:1.05rem;font-weight:700;line-height:1.5;margin-bottom:18px;color:var(--text)}
+
+    .q-opts{display:flex;flex-direction:column;gap:8px}
+    .q-opt{
+      padding:13px 15px;border-radius:12px;border:2px solid var(--border);
+      background:var(--surface);cursor:pointer;
+      font-family:'Nunito',sans-serif;font-size:.88rem;font-weight:700;text-align:left;
+      transition:all .17s;display:flex;align-items:center;gap:12px;color:var(--text);
+      box-shadow:0 1px 6px rgba(110,80,220,.06);
+    }
+    .q-opt:hover:not(:disabled){border-color:rgba(110,80,220,.35);background:var(--bg2);transform:translateY(-1px)}
+    .q-opt.correct{border-color:var(--c-target);background:rgba(29,185,84,.1);color:#0D7A39}
+    .q-opt.wrong{border-color:var(--c-low);background:rgba(255,59,48,.08);color:#CC2A20}
+    .q-opt:disabled{cursor:default;transform:none}
+    .q-letter{width:28px;height:28px;border-radius:50%;background:var(--bg2);display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:800;flex-shrink:0}
+    .q-opt.correct .q-letter{background:var(--c-target);color:#fff}
+    .q-opt.wrong .q-letter{background:var(--c-low);color:#fff}
+
+    .q-flip{
+      background:var(--bg);border:2px solid var(--border);border-radius:12px;
+      padding:14px 16px;margin-top:12px;animation:fadeUp .25s ease;
+    }
+    .q-answer{font-size:1rem;font-weight:800;color:var(--c-beyond);margin-bottom:8px;font-family:'Playfair Display',Georgia,serif}
+    .q-explain{font-size:.83rem;color:var(--text-mid);line-height:1.6;font-weight:600}
+    .q-src{font-size:.68rem;color:var(--text-dim);margin-top:6px;font-weight:700}
+
+    .score-screen{text-align:center;padding:32px 20px}
+    .score-emoji{font-size:4rem;display:block;margin-bottom:10px;animation:bounce 1s ease infinite}
+    .score-big{font-family:'Playfair Display',Georgia,serif;font-size:3.5rem;font-weight:900;color:var(--text)}
+    .score-sub{color:var(--text-mid);font-size:.95rem;margin-bottom:20px;font-weight:600}
+    .score-row{display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-bottom:1.5px solid var(--border);text-align:left;font-size:.8rem;color:var(--text-mid);font-weight:600}
+
+    /* ══ EMERGENCY ══ */
+    .em-header{border-radius:var(--r) var(--r) 0 0;padding:16px 18px;display:flex;align-items:center;gap:10px}
+    .em-header h2{font-family:'Playfair Display',Georgia,serif;font-size:1.05rem;font-weight:900;color:var(--text)}
+    .em-body{padding:14px 18px 18px}
+    .em-sec{font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim);margin:12px 0 6px;font-weight:800}
+    .em-steps{display:flex;flex-direction:column;gap:7px}
+    .em-step{display:flex;align-items:flex-start;gap:10px;font-size:.83rem;line-height:1.5;font-weight:600}
+    .step-n{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.68rem;font-weight:900;flex-shrink:0;margin-top:1px}
+    .em-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}
+    .em-chip{padding:4px 10px;border-radius:99px;font-size:.74rem;font-weight:700}
+    .ref-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1.5px solid var(--border);font-size:.82rem;font-weight:600}
+    .ref-row:last-child{border-bottom:none}
+
+    @media(max-width:380px){.page-title{font-size:1.4rem}.sim-bg-big{font-size:2.4rem}}
+  </style>
+</head>
+<body class="dot-bg">
+<div id="root">
+  <div class="loading">
+    <div class="loading-spin"></div>
+    <div class="loading-txt">Loading T1D Learning Hub…</div>
+  </div>
+</div>
+
+<script type="text/babel">
+const { useState, useEffect, useMemo, useRef, useCallback } = React;
+const { HashRouter, Route, Switch, Link, useLocation } = ReactRouterDOM;
+
+/* ════════════════════════════════════════
+   COLORS
+════════════════════════════════════════ */
+const C = {
+  root:'#FF6B6B', auto:'#3DD9C5', bs:'#C49000',
+  beyond:'#B47FFF', hidden:'#FF8C42', cure:'#2ECC71',
+};
+
+/* ════════════════════════════════════════
+   SOURCE URL LOOKUP
+════════════════════════════════════════ */
+const SOURCE_URLS = {
+  'PMC12312826':                    'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12312826/',
+  'NBK279146':                      'https://www.ncbi.nlm.nih.gov/books/NBK279146/',
+  'PubMed 28329775':                'https://pubmed.ncbi.nlm.nih.gov/28329775/',
+  'NBK597411':                      'https://www.ncbi.nlm.nih.gov/books/NBK597411/',
+  'PMC2895504':                     'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2895504/',
+  'Battelino 2019':                 'https://doi.org/10.2337/dc19-0184',
+  'SciDir hypounawareness':         'https://www.sciencedirect.com/topics/medicine-and-dentistry/hypoglycemia-unawareness',
+  'PubMed 31630987':                'https://pubmed.ncbi.nlm.nih.gov/31630987/',
+  'PubMed 40791933':                'https://pubmed.ncbi.nlm.nih.gov/40791933/',
+  'Lind 2014 NEJM':                 'https://www.nejm.org/doi/10.1056/NEJMoa1307992',
+  'DCCT/EDIC':                      'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3714578/',
+  'SciDir depression meta-analysis':'https://www.sciencedirect.com/science/article/pii/S1751991821001911',
+  'PMC7513317':                     'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7513317/',
+  'Frontiers Endocrinology 2025':   'https://www.frontiersin.org/journals/endocrinology',
+  'PMC2957531':                     'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2957531/',
+  'PMC4029043':                     'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4029043/',
+  'PMC6218430':                     'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6218430/',
+  'PMC11907008':                    'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11907008/',
+  'Wolpert 2013':                   'https://doi.org/10.2337/dc13-0610',
+  'PMC6761899':                     'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6761899/',
+  'ADA sick days':                  'https://diabetes.org/health-wellness/sick-days',
+  'PMC3587394':                     'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3587394/',
+  'PMC11857261':                    'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11857261/',
+  'NIAID':                          'https://www.niaid.nih.gov/diseases-conditions/type-1-diabetes',
+  'Vertex 2025':                    'https://investors.vrtx.com/news-releases/news-release-details/vertex-presents-positive-data-zimislecel-patients-type-1-diabetes',
+  'ADA Standards 2024':             'https://diabetesjournals.org/care/article/47/Supplement_1/S1/153949',
+  'Biessels 2014 Lancet Neurol':    'https://doi.org/10.1016/S1474-4422(14)70040-0',
+  'Shapiro 2000 NEJM':              'https://www.nejm.org/doi/10.1056/NEJM200007273430401',
+  'Tandem CL 2019 NEJM':            'https://www.nejm.org/doi/10.1056/NEJMoa1907863',
+  'TrialNet.org':                   'https://www.trialnet.org/',
+};
+
+/* ════════════════════════════════════════
+   MIND MAP DATA  (5 categories + sub-nodes)
+════════════════════════════════════════ */
+const CATS = [
+  { id:'auto', label:'How It Works', emoji:'🔬', color:C.auto,
+    summary:"T1D is a full autoimmune disease — the body attacks itself for years before symptoms appear.",
+    detail:"Autoreactive CD8+ T-cells destroy β-cells over months or years before any symptoms. By diagnosis, 70–90% of insulin-producing β-cells are already gone. The process involves dendritic cells, macrophages, B-cells, and NK cells. Islet autoantibodies appear in blood years before Stage 3 onset.",
+    facts:["70–90% of β-cells lost by diagnosis","Autoantibodies detectable years before symptoms","T1D progresses through 3 clinical Stages","NOT related to eating sugar or diet"],
+    subs:[
+      { id:'mechanism', label:'Immune Attack', emoji:'⚔️', summary:"Autoreactive T-cells systematically destroy β-cells over years — silently.",
+        detail:"CD8+ cytotoxic T-lymphocytes recognise β-cell proteins as foreign and destroy them. 4 major autoantibody types (IAA, GADA, IA-2A, ZnT8A) appear in blood years before Stage 3. Siblings of someone with T1D have ~15× higher risk.",
+        sources:["PMC12312826"] },
+      { id:'insulin_why', label:'Why Insulin Matters', emoji:'💉', summary:"Insulin is the master key that lets cells absorb glucose. Without it, cells starve while blood sugar climbs.",
+        detail:"Insulin binds receptors on muscle, fat, and liver cells → GLUT4 transporters move to cell surface → glucose enters. Without insulin: glucose stays in blood, cells starve, fat breaks down into toxic ketones.",
+        sources:["ADA Standards 2024"] },
+      { id:'dka', label:'DKA: Emergency', emoji:'🚨', summary:"DKA is life-threatening when insulin is absent too long — ketones poison the blood.",
+        detail:"No insulin → uncontrolled lipolysis → β-hydroxybutyrate + acetoacetate flood the blood → blood pH drops below 7.35. DKA is the #1 cause of death in young T1D patients. Signs: fruity breath, vomiting, rapid breathing, confusion. Call 911.",
+        sources:["NBK279146"] },
+      { id:'honeymoon', label:'Honeymoon Phase', emoji:'🍯', summary:"After diagnosis, surviving β-cells temporarily rally — making blood sugar surprisingly easy to manage.",
+        detail:"Occurs in ~60% of adults. Average duration 9 months (up to 13 years). The immune attack temporarily slows; remaining β-cells produce some insulin. It always ends. Should never be mistaken for recovery.",
+        sources:["PubMed 28329775"] },
+      { id:'genetics', label:'Genetics & Triggers', emoji:'🧬', summary:"T1D is ~50% genetic, ~50% environmental. Having the genes doesn't guarantee T1D.",
+        detail:"The HLA region (chromosome 6p21) contributes ~50% of inherited risk. Over 90 additional non-HLA loci identified. Identical twins: only ~50% concordance — meaning environment matters equally. Triggers: Coxsackievirus B, gut flora changes, Vitamin D deficiency.",
+        sources:["NBK597411"] },
+      { id:'cpeptide', label:'C-Peptide Test', emoji:'🧪', summary:"C-peptide is the gold standard for measuring how much insulin your pancreas is still producing.",
+        detail:"C-peptide is co-secreted with insulin in a 1:1 ratio. Unlike insulin, it is not cleared by the liver. In T1D: undetectable or very low. Even trace amounts are associated with dramatically lower complication risk and better glucose stability.",
+        sources:["PMC2895504"] },
+    ]
+  },
+  { id:'bs', label:'Blood Sugar', emoji:'📊', color:C.bs,
+    summary:"Blood sugar in T1D swings constantly — the goal is time in a safe range, not just a good average.",
+    detail:"Normal fasting glucose: 70–99 mg/dL. T1D target: 70–180 mg/dL. Blood sugar can swing from 40 to 400+ mg/dL in a single day. The modern standard is Time-in-Range (TIR) — not A1C alone.",
+    facts:["Normal range: 70–99 mg/dL","T1D target: 70–180 mg/dL >70% of day","Can swing 300+ mg/dL in one day","A1C alone misses dangerous swings"],
+    subs:[
+      { id:'tir', label:'Time-in-Range', emoji:'🎯', summary:"TIR = % of time between 70–180 mg/dL. Target >70%. More important than A1C alone.",
+        detail:"2019 ATTD Consensus: TIR >70%, <4% below 70, <1% below 54 mg/dL. Each 10% TIR improvement ≈ 0.6–0.8% lower A1C. Low TIR (<50%) correlates strongly with retinopathy progression.",
+        sources:["Battelino 2019"] },
+      { id:'spikes', label:'High BG Causes', emoji:'📈', summary:"Highs come from many sources — stress, illness, hormones, and fat all play a role.",
+        detail:"Fast causes: carbohydrates (30–60 min), missed insulin, illness. Slow causes: dietary fat (5–10 hour delay!), protein (3–5 hour delay), dawn phenomenon. Prolonged highs damage blood vessels through glycation and oxidative stress.",
+        sources:["ADA Standards 2024","Wolpert 2013"] },
+      { id:'lows', label:'Hypo: The Crash', emoji:'📉', summary:"Lows (<70 mg/dL) are fast and dangerous — the brain runs almost entirely on glucose.",
+        detail:"Mild (<70): shakiness, sweating, hunger. Moderate (<54): confusion, slurred speech. Severe (<40): seizure, unconsciousness, death. The 15-15 rule: 15g fast carbs → wait 15 min → recheck. If unconscious: glucagon or Baqsimi.",
+        sources:["SciDir hypounawareness"] },
+      { id:'dawn', label:'Dawn Phenomenon', emoji:'🌅', summary:"Blood sugar rises between 3–8am due to natural hormone surges — no food required.",
+        detail:"Growth hormone, cortisol, glucagon, and epinephrine spike between 3–8am to prepare the body for waking. In T1D, no automatic insulin response exists. Affects ~50% of T1D patients. Insulin pumps can set higher rates at 3am to compensate.",
+        sources:["PubMed 31630987"] },
+      { id:'variability', label:'Glycemic Variability', emoji:'〰️', summary:"The swings themselves — not just the average — damage blood vessels.",
+        detail:"Glycemic variability (CV >36%) predicts complications independent of average glucose. Rapid swings trigger endothelial dysfunction. A1C hides this — CGM metrics (TIR, CV) reveal it.",
+        sources:["Battelino 2019"] },
+      { id:'cgm', label:'CGM: Game Changer', emoji:'📡', summary:"Continuous glucose monitors check blood sugar every 5 minutes — revealing patterns invisible to fingerpricks.",
+        detail:"2025 meta-analysis (27 trials, n=2,975): CGM reduced A1C by 0.38% and added 7.9% TIR — 114 extra in-range minutes per day. Predictive alerts warn 20 min before a hypo.",
+        sources:["PubMed 40791933"] },
+    ]
+  },
+  { id:'beyond', label:'Beyond Blood Sugar', emoji:'🧠', color:C.beyond,
+    summary:"T1D is a whole-person disease. Mental health, sleep, cognition, and quality of life are all affected.",
+    detail:"The physical burden is visible. The psychological burden is enormous and often invisible. ~180 extra decisions per day. Depression rates are double the general population. 1 in 3 experience diabetes distress. These are medical complications.",
+    facts:["~180 extra decisions per day","22% clinical depression rate (2× average)","~50% have sleep apnea","Complications affect eyes, kidneys, heart, nerves"],
+    subs:[
+      { id:'complications', label:'Long-Term Complications', emoji:'🏥', summary:"Sustained high blood sugar silently damages eyes, kidneys, nerves, and heart over years.",
+        detail:"DCCT (1993): intensive control reduces retinopathy 76%, nephropathy 54%, neuropathy 60%. 'Metabolic memory': early tight control protects decades later. Swedish registry: CV mortality 4.6–10.5× higher than general population.",
+        sources:["Lind 2014 NEJM","DCCT/EDIC"] },
+      { id:'mental', label:'Mental Health & Burnout', emoji:'💙', summary:"Depression, anxiety, and diabetes burnout are medical complications — not weakness.",
+        detail:"Depression: ~22% vs ~11% general population (OR 2.10). Diabetes distress affects 28–36%. Burnout → worse control → more burnout (vicious cycle). Diabetes-aware therapy and peer support are evidence-based treatments.",
+        sources:["SciDir depression meta-analysis"] },
+      { id:'diabulimia', label:'Diabulimia: Hidden Risk', emoji:'🚩', summary:"Up to 39% of adult women with T1D restrict insulin to lose weight — carries 17× higher mortality.",
+        detail:"Insulin restriction causes glycosuria and caloric wasting. Invisible to outsiders. Leads to chronic hyperglycemia, accelerated complications, and frequent DKA. Signs: unexplained A1C rise, frequent DKA, fear of insulin.",
+        sources:["PMC7513317"] },
+      { id:'sleep', label:'Sleep Disruption', emoji:'😴', summary:"Nearly half of T1D patients have sleep apnea. CGM alarms and overnight lows shatter sleep nightly.",
+        detail:"OSA prevalence in T1D: 46–52%. 59.8% of adults had poor sleep quality. Poor sleep worsens glycemic variability and next-day insulin sensitivity. CGM alarms interrupt sleep 2–4× per night.",
+        sources:["Frontiers Endocrinology 2025"] },
+      { id:'exercise', label:'Exercise & T1D', emoji:'🏃', summary:"Exercise lowers blood sugar for up to 15 hours — creating risk but also enormous cardiovascular benefit.",
+        detail:"Aerobic exercise depletes muscle glycogen, dropping BG rapidly. Post-exercise insulin sensitivity elevated 15+ hours → nocturnal hypo risk. DirecNet: 48% of youth had nocturnal hypos after afternoon exercise vs. 28% sedentary days.",
+        sources:["PMC2957531","PMC4029043"] },
+      { id:'cognition', label:'Brain & Cognition', emoji:'🧩', summary:"Both chronic high and low blood sugar impair memory, attention, and processing speed.",
+        detail:"Chronic hyperglycemia: reduced gray matter volume, hippocampal shrinkage, slower processing. Hypoglycemia at <65 mg/dL: reasoning and judgment fail before physical symptoms appear. Repeated severe hypos in childhood → long-term memory deficits.",
+        sources:["Biessels 2014 Lancet Neurol"] },
+    ]
+  },
+  { id:'hidden', label:'Hidden Facts', emoji:'💡', color:C.hidden,
+    summary:"These nuances explain most mystery highs and unexpected dangerous lows in T1D.",
+    detail:"T1D management goes far beyond carb-counting. Fat and protein delay glucose spikes by hours. Alcohol blocks emergency glucose release. Needle reuse quietly destroys absorption. Emotions spike blood sugar biochemically.",
+    facts:["Fat spikes BG 5–10 hrs later","Alcohol blocks emergency BG rescue","Needle reuse = unpredictable absorption","Stress hormones cause a direct BG spike"],
+    subs:[
+      { id:'lipohypertrophy', label:'Injection Site Lumps', emoji:'🔴', summary:"Reusing needles or injecting in the same spot forms fatty lumps that absorb insulin unpredictably.",
+        detail:"Lipohypertrophy (LH) affects ~50% of T1D patients. LH causes erratic insulin absorption → unexplained highs → dose escalation → dangerous lows when injecting into normal tissue. Strongest predictor: small injection area (OR 23.2).",
+        sources:["PMC6218430"] },
+      { id:'stacking', label:'Insulin Stacking', emoji:'📚', summary:"Giving a correction dose too soon after the last bolus creates a dangerous pile-up of insulin.",
+        detail:"Rapid-acting insulin is active ~4 hours, peaking at 60–90 min. Correcting within 3–4 hours → compounding hypoglycemia. Smart pumps track 'Insulin on Board' (IOB) to prevent this. Manual injectors are most vulnerable.",
+        sources:["PMC11907008"] },
+      { id:'fatprotein', label:'Fat & Protein Delay Spikes', emoji:'🥩', summary:"Fat and protein don't spike blood sugar immediately — they do it 3–10 hours later.",
+        detail:"Wolpert et al. (2013): identical-carb dinners with 60g fat required 42% more insulin and raised glucose 5–10 hours later. Protein independently raises glucose via glucagon. Pizza, burgers → midnight spikes. Solution: extended/split bolus.",
+        sources:["Wolpert 2013"] },
+      { id:'alcohol', label:'Alcohol: Delayed Danger', emoji:'🍺', summary:"Alcohol blocks the liver from making glucose — setting up a severe low 6–12 hours later, often during sleep.",
+        detail:"Ethanol suppresses hepatic gluconeogenesis by up to 45%. Critically: glucagon rescue DOES NOT WORK when alcohol is present — the liver cannot respond. Symptoms of low BG can be mistaken for drunkenness.",
+        sources:["PMC6761899"] },
+      { id:'sickdays', label:'Sick Day Rules', emoji:'🤒', summary:"Illness spikes blood sugar even with no food — stress hormones override everything. Never stop insulin.",
+        detail:"Cortisol and stress hormones during illness drive hepatic glucose output regardless of food intake. Even vomiting patients need insulin. Check glucose AND ketones every 2 hours. Never stop basal insulin.",
+        sources:["ADA sick days"] },
+      { id:'stress', label:'Emotions & BG Spikes', emoji:'😤', summary:"Stress, anger, anxiety, and excitement directly spike blood sugar through the same hormones as illness.",
+        detail:"Psychological stress triggers cortisol, epinephrine, growth hormone, and glucagon → increased hepatic glucose output. A stressful argument or exam can raise BG 50–100 mg/dL within 30 minutes. This is biochemistry, not imagination.",
+        sources:["PMC3587394"] },
+      { id:'microbiome', label:'Gut Microbiome', emoji:'🦠', summary:"T1D patients have a distinct gut microbiome — changes appear even before diagnosis.",
+        detail:"T1D-associated dysbiosis: depleted Faecalibacterium prausnitzii; enriched Bacteroides dorei in pre-clinical autoimmunity; increased gut permeability ('leaky gut') detectable before Stage 3. T1D-associated bacteria can alter islet gene expression.",
+        sources:["PMC11857261"] },
+    ]
+  },
+  { id:'cure', label:'The Cure Race', emoji:'🚀', color:C.cure,
+    summary:"For the first time in T1D history, there's a drug that delays onset and stem cells have achieved insulin independence.",
+    detail:"Teplizumab (2022) delays Stage 3 onset by 2+ years. Vertex's zimislecel achieved insulin independence in 10/12 patients at 1 year. Hybrid closed-loop systems add 2+ extra hours in-range per day.",
+    facts:["First delay drug approved 2022","Stem cells: 10/12 insulin-independent","Closed-loop: +2 hrs in-range daily","Cure within 10 years credible for first time"],
+    subs:[
+      { id:'teplizumab', label:'Teplizumab: Delay Drug', emoji:'💊', summary:"FDA-approved 2022 — the first drug to delay T1D onset by ~2 years in high-risk individuals.",
+        detail:"Teplizumab (Tzield) is an anti-CD3 monoclonal antibody that modulates autoreactive T-cells. Delayed Stage 3 onset by median 25 months (50 vs. 25 months in placebo). Single 14-day IV course. Approved for Stage 2 T1D; expanded to age 1+ in 2025.",
+        sources:["NIAID"] },
+      { id:'stemcell', label:'Stem Cell Therapy', emoji:'🧫', summary:"Vertex's zimislecel made 10/12 patients insulin-independent for ≥1 year — the closest to a cure ever.",
+        detail:"VX-880 (zimislecel): allogeneic stem-cell-derived islet cells infused via portal vein. 2025 ADA data: all 12 patients had islet engraftment; 10/12 insulin-independent; severe hypoglycemic events eliminated; >90% TIR. Requires lifelong immunosuppression.",
+        sources:["Vertex 2025"] },
+      { id:'closedloop', label:'Closed-Loop Systems', emoji:'🤖', summary:"Hybrid closed-loop systems act as a partial artificial pancreas — auto-adjusting insulin every 5 minutes.",
+        detail:"2024 meta-analysis: closed-loop added +10.87% TIR vs standard MDI. MiniMed 780G: +21.59% TIR. Tandem Control-IQ: +16.49% TIR (~2.5–3 extra hrs in-range per day). Reads CGM every 5 min, predicts glucose, adjusts basal and gives auto-corrections.",
+        sources:["Tandem CL 2019 NEJM"] },
+      { id:'prevention', label:'Immune Prevention', emoji:'🛡️', summary:"Researchers are trying to stop the immune attack before it destroys all β-cells.",
+        detail:"Strategies in trials: low-dose IL-2 to expand regulatory T-cells; oral insulin for immune tolerance (POINT trial); antigen-specific therapies targeting GAD65. TrialNet provides free screening for T1D relatives.",
+        sources:["TrialNet.org","NIAID"] },
+      { id:'islet', label:'Islet Transplant', emoji:'🫀', summary:"Transplanting donor islets has cured some patients — but donor scarcity and immunosuppression limit it.",
+        detail:"Edmonton Protocol (2000): insulin independence in 7/7 patients. Long-term: ~50% insulin-free at 5 years. Requires 2–4 donor pancreases per patient. Directly inspired the Vertex stem-cell approach.",
+        sources:["Shapiro 2000 NEJM"] },
+    ]
+  },
+];
+
+/* ════════════════════════════════════════
+   QUIZ (15 questions from research)
+════════════════════════════════════════ */
+const QUIZ = [
+  { cat:"autoimmune", q:"What percentage of β-cells are already destroyed by the time T1D is diagnosed?",
+    a:"70–90%", ex:"By the time symptoms appear, the autoimmune attack has already destroyed 70–90% of insulin-producing β-cells. This is why symptoms can seem to appear suddenly — they have been building silently for months or years.", src:"PMC12312826",
+    opts:["30–40%","50–60%","70–90%","Greater than 95%"], ai:2 },
+  { cat:"bloodsugar", q:"What is the Time-in-Range (TIR) target for most people with T1D?",
+    a:">70% of the day in 70–180 mg/dL", ex:"The 2019 ATTD International Consensus recommends >70% TIR as the primary glycemic target. Each 10% improvement in TIR corresponds to roughly 0.6–0.8% lower A1C.", src:"Battelino et al., Diabetes Care 2019",
+    opts:[">50% in 60–200 mg/dL",">70% in 70–180 mg/dL",">80% in 80–160 mg/dL",">60% in 70–250 mg/dL"], ai:1 },
+  { cat:"hidden", q:"Why is alcohol uniquely dangerous for someone with T1D?",
+    a:"It blocks the liver from releasing glucose AND makes glucagon rescue ineffective.", ex:"Ethanol suppresses hepatic gluconeogenesis by up to 45%, preventing the liver from releasing glucose during a low. Emergency glucagon may not work because the liver cannot respond while processing alcohol.", src:"PMC6761899",
+    opts:["It causes an immediate blood sugar spike","It blocks the liver from releasing glucose AND makes glucagon rescue ineffective","It dehydrates insulin out of the body","It makes insulin absorb three times faster"], ai:1 },
+  { cat:"hidden", q:"How long after a high-fat meal can blood sugar still be rising?",
+    a:"5–10 hours later", ex:"Fat slows gastric emptying and triggers a delayed glucose response. Wolpert et al. (2013) found that 60g of fat added to an identical-carb meal required 42% more insulin and raised glucose 5–10 hours after eating.", src:"Wolpert et al., Diabetes Care 2013",
+    opts:["30–60 minutes","1–2 hours","3–4 hours","5–10 hours"], ai:3 },
+  { cat:"bloodsugar", q:"What is the Dawn Phenomenon?",
+    a:"A blood sugar rise between 3–8am caused by natural hormone surges — not food.", ex:"Growth hormone, cortisol, epinephrine, and glucagon are released in the early morning. In T1D there is no automatic insulin response. Affects ~50% of T1D patients.", src:"PubMed 31630987",
+    opts:["A low caused by skipping breakfast","A BG rise 3–8am from natural hormone surges — not food","A spike from overnight digestion of dinner","A drop caused by overnight fasting"], ai:1 },
+  { cat:"beyond", q:"What is diabulimia?",
+    a:"Deliberately restricting insulin to lose weight — carries 17× higher mortality.", ex:"Up to 39% of adult women with T1D restrict insulin for weight control. Insulin restriction causes glucose to spill into urine, wasting calories. T1D + eating disorder carries 17× higher mortality than T1D alone.", src:"PMC7513317",
+    opts:["Overeating to compensate for a low","Deliberately restricting insulin to lose weight — 17× higher mortality","Fear of injections causing missed doses","Binge eating after a hypoglycemic episode"], ai:1 },
+  { cat:"hidden", q:"What is insulin stacking and why is it dangerous?",
+    a:"Taking a correction dose before the previous bolus has finished — causing a compounding crash.", ex:"Rapid-acting insulin remains active for ~4 hours, peaking at 60–90 minutes. Correcting within 3–4 hours of the last bolus causes the effects to overlap and compound, leading to severe hypoglycemia.", src:"PMC11907008",
+    opts:["Mixing two types of insulin in the same syringe","Taking a correction dose before the previous bolus has finished","Injecting insulin in the same spot repeatedly","Giving insulin with a meal that contains fat"], ai:1 },
+  { cat:"autoimmune", q:"What is the honeymoon phase in T1D?",
+    a:"A temporary partial remission after diagnosis when remaining β-cells rally — lasting ~9 months on average.", ex:"Occurs in ~60% of adults. The immune attack briefly slows after insulin therapy begins. Remaining β-cells produce some insulin, dramatically reducing insulin needs. It always ends.", src:"PubMed 28329775",
+    opts:["A period of permanent T1D cure in newly diagnosed children","A temporary remission when remaining β-cells rally — lasting ~9 months","A phase where no insulin is needed for life","A reduction in appetite after starting insulin"], ai:1 },
+  { cat:"beyond", q:"How does exercise affect blood sugar — and for how long?",
+    a:"Exercise lowers BG during activity AND for up to 15 hours afterward.", ex:"Aerobic exercise depletes muscle glycogen, dropping BG rapidly. Post-exercise insulin sensitivity stays elevated for 15+ hours, creating risk for nocturnal hypoglycemia. DirecNet found 48% of youth experienced nocturnal hypos after afternoon exercise.", src:"PMC2957531",
+    opts:["Only during the activity itself","For 2–3 hours after","For up to 6 hours after","During activity AND for up to 15 hours after"], ai:3 },
+  { cat:"cure", q:"What did Vertex's zimislecel (VX-880) achieve in 2025 trial data?",
+    a:"10 out of 12 patients became insulin-independent for ≥1 year.", ex:"Zimislecel is a stem-cell-derived islet therapy infused via portal vein. 2025 NEJM/ADA data: all 12 patients had islet engraftment, 10/12 became fully insulin-independent, severe hypoglycemic events were eliminated, and >90% TIR was achieved.", src:"Vertex Pharmaceuticals 2025",
+    opts:["3 out of 12 patients improved their A1C","6 out of 12 needed less insulin","10 out of 12 became insulin-independent for ≥1 year","All 12 were cured permanently"], ai:2 },
+  { cat:"autoimmune", q:"What is C-peptide and why does it matter?",
+    a:"A byproduct of insulin production — its presence means some β-cells are still alive.", ex:"C-peptide is co-secreted with insulin in a 1:1 ratio. Even trace amounts are associated with dramatically lower complication risk and better glucose stability.", src:"PMC2895504",
+    opts:["A synthetic insulin used in pumps","A hormone that lowers blood sugar directly","A byproduct of insulin production showing β-cells are still alive","A test for ketone levels in the blood"], ai:2 },
+  { cat:"beyond", q:"What percentage of T1D adults experience clinical depression?",
+    a:"~22% — roughly double the general population rate.", ex:"A meta-analysis found depression prevalence in T1D is approximately 22% vs ~11% in the general population (OR 2.10). Diabetes distress affects an additional 28–36%. Both predict worse glycemic outcomes.", src:"ScienceDirect S1751991821001911",
+    opts:["~8% — similar to general population","~22% — roughly double the general population","~40% — nearly half of all patients","~55% — a majority of T1D adults"], ai:1 },
+  { cat:"hidden", q:"What is lipohypertrophy and how does it affect insulin?",
+    a:"Fatty lumps from repeated injections that cause unpredictable, reduced insulin absorption.", ex:"Lipohypertrophy affects ~50% of T1D patients. Reusing needles or injecting in the same spot creates fibrofatty nodules. Insulin injected into LH tissue is absorbed erratically — causing unexplained highs, then dangerous lows.", src:"PMC6218430",
+    opts:["A form of hypoglycemia from too much insulin","Scar tissue that makes injections painful but does not affect absorption","Fatty lumps from repeated injections causing unpredictable insulin absorption","An allergic reaction to insulin preservatives"], ai:2 },
+  { cat:"cure", q:"What does teplizumab (Tzield) do and when was it approved?",
+    a:"It delays T1D onset by ~2 years — FDA approved November 2022.", ex:"Teplizumab is an anti-CD3 monoclonal antibody that modulates autoreactive T-cells. The pivotal trial delayed Stage 3 T1D onset by a median of 25 months. It is the first drug ever approved to delay T1D onset.", src:"NIAID; NEJM PROTECT trial 2023",
+    opts:["It cures T1D permanently — approved in 2020","It reduces A1C by 1% — approved in 2018","It delays T1D onset by ~2 years — FDA approved November 2022","It eliminates hypoglycemia risk — approved in 2024"], ai:2 },
+  { cat:"bloodsugar", q:"What is DKA and what causes it?",
+    a:"Diabetic Ketoacidosis — a life-threatening buildup of ketones from absent insulin.", ex:"Without insulin, the body breaks down fat into ketone bodies that acidify the blood (pH can drop below 7.0), causing vomiting, rapid breathing, fruity breath, and confusion. It is the #1 cause of death in young T1D patients.", src:"NCBI NBK279146",
+    opts:["A mild high blood sugar easily treated at home","Diabetic Ketoacidosis — life-threatening ketone buildup from absent insulin","A low blood sugar caused by too much insulin","Kidney damage from long-term hyperglycemia"], ai:1 },
+  { cat:"bloodsugar", q:"How often does a CGM (continuous glucose monitor) check blood sugar?",
+    a:"Every 5 minutes — providing up to 288 readings per day.", ex:"CGMs like Dexcom G7 and Libre 3 sample interstitial glucose every 5 minutes. That is 288 data points daily vs 4–6 fingerpricks. This density reveals patterns — post-meal spikes, overnight trends, and rapid drops — invisible to fingerpricks alone.", src:"ADA Standards of Care 2024",
+    opts:["Once per hour","Every 15 minutes","Every 5 minutes — up to 288 readings per day","Continuously — thousands of times per day"], ai:2 },
+  { cat:"autoimmune", q:"How does T1D differ from Type 2 diabetes?",
+    a:"T1D is an autoimmune disease with no insulin production; T2D involves insulin resistance with some production.", ex:"T1D destroys β-cells via autoimmune attack — zero insulin production. T2D is metabolic: cells resist insulin but some production remains. T1D requires insulin to survive. T2D may be managed with lifestyle and oral medications.", src:"ADA Classification 2024",
+    opts:["T1D only affects children; T2D only affects adults","T1D is caused by too much sugar; T2D is genetic only","T1D is autoimmune with no insulin production; T2D involves insulin resistance","They are the same disease with different names"], ai:2 },
+  { cat:"hidden", q:"What happens to insulin absorption when you inject into cold skin?",
+    a:"Absorption is significantly slowed — insulin action is delayed and unpredictable.", ex:"Cold constricts blood vessels (vasoconstriction), reducing blood flow to subcutaneous tissue. This delays insulin absorption by 30–60 minutes in some studies. Swimming, cold weather, and ice packs on injection sites all affect timing.", src:"PMC3870404",
+    opts:["Absorption speeds up due to increased metabolism","Absorption is unaffected — temperature has no impact","Absorption is significantly slowed and delayed","Insulin becomes inactive and must be discarded"], ai:2 },
+  { cat:"beyond", q:"What is the biggest overnight risk after an afternoon workout?",
+    a:"Nocturnal hypoglycemia — muscles refill glycogen for 12–15 hours after exercise.", ex:"After aerobic exercise, muscles aggressively restock glycogen using glucose from the blood. This process continues during sleep, often causing BG to drop dangerously low at 2–3am. The DirecNet study found ~48% of youth had nocturnal hypos after afternoon exercise.", src:"PMC2957531",
+    opts:["Hyperglycemia from post-exercise cortisol","Ketosis from muscle breakdown","Nocturnal hypoglycemia as muscles refill glycogen for 12–15 hours","Insulin resistance that raises morning BG"], ai:2 },
+  { cat:"bloodsugar", q:"What is the recommended treatment for mild hypoglycemia (BG < 70 mg/dL)?",
+    a:"15g of fast-acting carbs, wait 15 minutes, recheck — the 15–15 Rule.", ex:"Fast carbs (glucose tablets, juice, regular soda) raise BG quickly. Waiting 15 minutes prevents over-treating, which causes rebound hyperglycemia. Repeat if still below 70. Follow with a snack to prevent recurrence.", src:"ADA Standards of Care 2024",
+    opts:["Drink a full meal immediately and rest","15g of fast-acting carbs, wait 15 min, recheck — the 15–15 Rule","Take extra insulin to stabilize blood sugar","Eat a high-protein meal and monitor for 2 hours"], ai:1 },
+  { cat:"autoimmune", q:"What are the three stages of T1D before diagnosis?",
+    a:"Stage 1: autoantibodies, normal BG → Stage 2: autoantibodies + dysglycemia → Stage 3: symptomatic T1D.", ex:"The ADA staging model: Stage 1 = ≥2 autoantibodies, normal glucose. Stage 2 = autoantibodies + impaired glucose tolerance. Stage 3 = clinical T1D with symptoms. Teplizumab targets Stage 2 to delay Stage 3.", src:"ADA/JDRF Staging Consensus 2015",
+    opts:["Pre-diabetes, early diabetes, advanced diabetes","Autoantibody positive → full β-cell destruction → remission","Stage 1: autoantibodies/normal BG → Stage 2: dysglycemia → Stage 3: symptomatic","Child onset, teen onset, adult onset"], ai:2 },
+  { cat:"cure", q:"What is a closed-loop insulin delivery system (artificial pancreas)?",
+    a:"A pump + CGM + algorithm that automatically adjusts insulin every few minutes.", ex:"Systems like Omnipod 5 and Medtronic 780G use CGM readings to adjust basal insulin delivery in real time. Clinical trials show 10–15 percentage point TIR improvements. They do not fully replace manual boluses for meals.", src:"NEJM CONCEPTT / ASPIRE trials 2023",
+    opts:["An implanted device that replaces the pancreas surgically","A pill that mimics insulin","A pump + CGM + algorithm that auto-adjusts insulin every few minutes","A CGM that also delivers glucagon automatically"], ai:2 },
+  { cat:"hidden", q:"Why do stress and strong emotions spike blood sugar even without eating?",
+    a:"Cortisol and adrenaline tell the liver to release stored glucose directly into the bloodstream.", ex:"The fight-or-flight response floods the body with cortisol and epinephrine. These hormones signal the liver to dump stored glucose (glycogenolysis) and make new glucose (gluconeogenesis). In T1D, there is no automatic insulin response to counteract this.", src:"PMC3587394",
+    opts:["Emotional eating causes hidden carb intake","Stress reduces kidney function, concentrating blood glucose","Cortisol and adrenaline tell the liver to release stored glucose","Anxiety increases metabolic rate, burning muscle sugar"], ai:2 },
+  { cat:"beyond", q:"How does poor sleep affect blood sugar control the next day?",
+    a:"Even one night of poor sleep increases insulin resistance — raising BG throughout the day.", ex:"A single night of insufficient sleep (≤6 hours) can increase insulin resistance by up to 25%, similar to gaining several pounds of weight. CGM alarms and overnight lows make sleep disruption a core T1D management challenge.", src:"PMC3767932",
+    opts:["Sleep has no direct effect on insulin sensitivity","Only chronic poor sleep (>1 month) affects BG","Even one night of poor sleep can increase insulin resistance by up to 25%","Poor sleep lowers BG because the body burns more glucose overnight"], ai:2 },
+  { cat:"bloodsugar", q:"What reading on a CGM arrow indicates blood sugar is dropping more than 3 mg/dL per minute?",
+    a:"Double down arrows (↓↓) — indicating a rapid fall requiring immediate action.", ex:"CGM trend arrows: → = stable, ↑ = rising 1–3 mg/dL/min, ↑↑ = rapidly rising >3 mg/dL/min, ↓ = falling 1–3 mg/dL/min, ↓↓ = rapidly falling >3 mg/dL/min. A ↓↓ at 90 mg/dL means you may reach 54 mg/dL in ~12 minutes.", src:"Dexcom CGM User Guide; Klonoff 2017",
+    opts:["A single down arrow (↓)","A flashing red light","Double down arrows (↓↓) — rapid fall requiring immediate action","A sideways arrow pointing left (←)"], ai:2 },
+];
+
+const CAT_LABELS = { autoimmune:'How It Works', bloodsugar:'Blood Sugar', beyond:'Beyond BG', hidden:'Hidden Facts', cure:'Cure Race' };
+const CAT_COLORS = { autoimmune:C.auto, bloodsugar:C.bs, beyond:C.beyond, hidden:C.hidden, cure:C.cure };
+
+/* ════════════════════════════════════════
+   SIMULATION MATH (from spec)
+════════════════════════════════════════ */
+const BASELINE_BG = 110;
+
+function carbEffect(carbGrams, min) {
+  if (min < 0 || min > 180) return 0;
+  const peak = carbGrams * 3.5;
+  if (min <= 45) return peak * (min / 45);
+  return peak * Math.max(0, 1 - (min - 45) / 135);
+}
+function fatEffect(fatGrams, min) {
+  if (min < 120 || min > 480) return 0;
+  const peak = fatGrams * 1.2;
+  if (min <= 330) return peak * ((min - 120) / 210);
+  return peak * Math.max(0, 1 - (min - 330) / 150);
+}
+function insulinEffect(units, min) {
+  if (min < 0 || min > 240) return 0;
+  const drop = units * 50;
+  if (min <= 75) return -drop * (min / 75);
+  return -drop * Math.max(0, 1 - (min - 75) / 165);
+}
+function exerciseEffect(factor, min, dur) {
+  const during = factor * 2.5 * Math.min(min, dur);
+  const after = min > dur ? factor * 30 * Math.max(0, 1 - (min - dur) / 900) : 0;
+  return -(during + after);
+}
+function stressEffect(min) {
+  if (min > 120) return 0;
+  const peak = 55;
+  if (min <= 30) return peak * (min / 30);
+  return peak * Math.max(0, 1 - (min - 30) / 90);
+}
+function alcoholEffect(drinks, min) {
+  if (min < 90 || min > 720) return 0;
+  const drop = drinks * 40;
+  if (min <= 420) return -drop * ((min - 90) / 330);
+  return -drop * Math.max(0, 1 - (min - 420) / 300);
+}
+function wakeEffect(min) {
+  // Feet on floor: cortisol + growth hormone surge raises BG
+  if (min > 120) return 0;
+  const peak = 65;
+  if (min <= 40) return peak * (min / 40);
+  return peak * Math.max(0, 1 - (min - 40) / 80);
+}
+
+function evDelta(ev, elapsed) {
+  if (elapsed < 1) return 0;
+  return ev.fn(elapsed) - ev.fn(elapsed - 1);
+}
+
+function glucStatus(g) {
+  if (g < 54)  return { label:'Critical Low', color:'#CC1010', bg:'rgba(255,27,27,.12)' };
+  if (g < 70)  return { label:'Low',          color:'#CC2A20', bg:'rgba(255,59,48,.1)'  };
+  if (g <= 180)return { label:'In Range',     color:'#0D7A39', bg:'rgba(29,185,84,.12)' };
+  if (g <= 250)return { label:'High',         color:'#B86000', bg:'rgba(255,149,0,.12)' };
+  return              { label:'Very High',    color:'#CC2A20', bg:'rgba(255,59,48,.12)' };
+}
+function trendArrow(hist) {
+  if (hist.length < 4) return '→';
+  const r = hist.slice(-4);
+  const rate = (r[3].g - r[0].g) / 3;
+  if (rate > 3) return '↑↑';
+  if (rate > 1.5) return '↑';
+  if (rate < -3) return '↓↓';
+  if (rate < -1.5) return '↓';
+  return '→';
+}
+function simTimeLabel(min) {
+  const h = Math.floor((480 + min) / 60) % 24;
+  const m = (480 + min) % 60;
+  const ap = h < 12 ? 'AM' : 'PM';
+  const h12 = h === 0 ? 12 : h > 12 ? h - 12 : h;
+  return `${h12}:${String(m).padStart(2,'0')} ${ap}`;
+}
+
+/* ════════════════════════════════════════
+   SVG NAV ICONS
+════════════════════════════════════════ */
+const I = (paths) => (
+  <svg className="bnav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" dangerouslySetInnerHTML={{__html: paths}}/>
+);
+const IconMap   = () => I('<circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.22" y1="4.22" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.78" y2="19.78"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/>');
+const IconChart = () => I('<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>');
+const IconQuiz  = () => I('<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>');
+const IconAlert = () => I('<path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>');
+const IconTips  = () => I('<path d="M12 2a7 7 0 017 7c0 3.1-2 5.8-4.9 6.7V17a1 1 0 01-1 1h-2.2a1 1 0 01-1-1v-1.3C7 14.8 5 12.1 5 9a7 7 0 017-7z"/><line x1="9" y1="21" x2="15" y2="21"/><line x1="10" y1="19" x2="14" y2="19"/>');
+
+/* ════════════════════════════════════════
+   BOTTOM NAV
+════════════════════════════════════════ */
+function BottomNav() {
+  const loc = useLocation();
+  const [showHeart, setShowHeart] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setShowHeart(true), 120000); // 2 minutes
+    return () => clearTimeout(t);
+  }, []);
+
+  const leftItems  = [{to:'/',    Icon:IconMap,   l:'Mind Map'}, {to:'/sim', Icon:IconChart, l:'Live CGM'}];
+  const rightItems = [{to:'/quiz',Icon:IconQuiz,  l:'Quiz'},     {to:'/protips', Icon:IconTips, l:'Pro Tips'}];
+
+  return (
+    <nav className="bnav">
+      {leftItems.map(({to,Icon,l}) => (
+        <Link key={to} to={to} className={`bnav-item${loc.pathname===to?' active':''}`}>
+          <Icon/><span className="bnav-label">{l}</span>
+        </Link>
+      ))}
+
+      {/* Secret heart — appears after 2 minutes */}
+      {showHeart && (
+        <Link to="/love" className="bnav-heart heart-nav-enter" style={{opacity: loc.pathname==='/love'?1:.85}}>
+          <span className="bnav-heart-icon">💗</span>
+          <span className="bnav-heart-label">For You</span>
+        </Link>
+      )}
+
+      {rightItems.map(({to,Icon,l}) => (
+        <Link key={to} to={to} className={`bnav-item${loc.pathname===to?' active':''}`}>
+          <Icon/><span className="bnav-label">{l}</span>
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/* ════════════════════════════════════════
+   MIND MAP PAGE
+════════════════════════════════════════ */
+function MindMapPage() {
+  const [selCat, setSelCat] = useState(null);
+  const [openSub, setOpenSub] = useState(null);
+  const [vis, setVis]   = useState(false);
+  useEffect(() => { setTimeout(() => setVis(true), 80); }, []);
+
+  const CX = 450, CY = 305, R = 248;
+  const cats = CATS.map((c, i) => {
+    const a = (i * 72 - 90) * Math.PI / 180;
+    return { ...c, x: CX + R * Math.cos(a), y: CY + R * Math.sin(a) };
+  });
+
+  return (
+    <div className="page fade-in" style={{padding:'16px 0 0'}}>
+      <div className="page-title" style={{color:C.root,paddingLeft:16}}>T1D Mind Map</div>
+      <div className="page-sub" style={{paddingLeft:16}}>Tap any node to explore. All facts are research-backed.</div>
+
+      {/* SVG — full width, landscape */}
+      <div style={{marginBottom:14,borderRadius:0,overflow:'hidden',boxShadow:'0 4px 32px rgba(110,80,220,.13)'}}>
+        <svg viewBox="0 0 900 615" className="mm-svg" preserveAspectRatio="xMidYMid meet" style={{background:'linear-gradient(135deg,#EEF0FF 0%,#F5F4FF 100%)',width:'100%',height:'68vw',maxHeight:'520px'}}>
+          <defs>
+            <filter id="img-shadow" x="-30%" y="-30%" width="160%" height="160%">
+              <feDropShadow dx="0" dy="3" stdDeviation="6" floodColor="#6E50DC" floodOpacity="0.15"/>
+            </filter>
+            <filter id="emoji-shadow" x="-30%" y="-30%" width="160%" height="160%">
+              <feDropShadow dx="0" dy="2" stdDeviation="5" floodColor="#000" floodOpacity="0.15"/>
+            </filter>
+            <radialGradient id="center-pulse-g" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor={C.root} stopOpacity="0.1"/>
+              <stop offset="100%" stopColor={C.root} stopOpacity="0"/>
+            </radialGradient>
+            {/* All icons are clean PNGs — no clip paths needed */}
+          </defs>
+
+          {/* Connection lines — solid & visible */}
+          {cats.map((c,i) => (
+            <line key={c.id+'-l'} x1={CX} y1={CY} x2={c.x} y2={c.y}
+              stroke={c.color} strokeWidth="2.5" strokeOpacity=".85"
+              style={{opacity:vis?1:0,transition:`opacity .6s ease ${i*.1}s`}}/>
+          ))}
+
+          {/* Center node — floating Omnipod */}
+          <circle cx={CX} cy={CY-8} r="100" fill="url(#center-pulse-g)" style={{animation:'pulse 3s ease-in-out infinite'}}/>
+          <image href="pod_clean.png" x={CX-96} y={CY-139} width="192" height="262"
+            preserveAspectRatio="xMidYMid meet" filter="url(#img-shadow)"/>
+          <text x={CX} y={CY-8} textAnchor="middle" dominantBaseline="central" fill="#1E1650"
+            fontFamily="'Playfair Display',Georgia,serif" fontWeight="900" fontSize="13" opacity=".9">Type 1 Diabetes</text>
+
+          {/* Category nodes — bare floating icons with label below */}
+          {cats.map((c, i) => {
+            // Offset below the icon bottom edge
+            const textOffset = c.id==='auto' ? 72 : c.id==='bs' ? 65 : c.id==='beyond' ? 58 : 56;
+            const textY = c.y + textOffset;
+            // Darker color for yellow (bs) so text is readable on white
+            const labelColor = c.color;
+            return (
+              <g key={c.id} className="mm-node-g"
+                 style={{opacity:vis?1:0,transition:`opacity .5s ease ${i*.1+.3}s`}}
+                 onClick={() => { setSelCat(c); setOpenSub(null); }}>
+
+                {/* Pancreas PNG — How It Works (no circle, transparent bg) */}
+                {c.id === 'auto' && (
+                  <image href="Gemini_Generated_Image_aaabkaaabkaaabka.png"
+                    x={c.x-52} y={c.y-56} width="104" height="113"
+                    preserveAspectRatio="xMidYMid meet" filter="url(#img-shadow)"/>
+                )}
+
+                {/* Blood Sugar icon — clean PNG (469×476, ~square) */}
+                {c.id === 'bs' && (
+                  <image href="founbict2zsd1.png"
+                    x={c.x-52} y={c.y-53} width="104" height="106"
+                    preserveAspectRatio="xMidYMid meet" filter="url(#img-shadow)"/>
+                )}
+
+                {/* Brain PNG — Beyond Blood Sugar (no circle, transparent bg) */}
+                {c.id === 'beyond' && (
+                  <image href="Gemini_Generated_Image_mqaiv2mqaiv2mqai.png"
+                    x={c.x-62} y={c.y-35} width="124" height="68"
+                    preserveAspectRatio="xMidYMid meet" filter="url(#img-shadow)"/>
+                )}
+
+                {/* 💡 bare emoji — Hidden Facts */}
+                {c.id === 'hidden' && (
+                  <text x={c.x} y={c.y} textAnchor="middle" dominantBaseline="central"
+                    fontSize="56" filter="url(#emoji-shadow)">💡</text>
+                )}
+
+                {/* 🚀 bare emoji — The Cure Race */}
+                {c.id === 'cure' && (
+                  <text x={c.x} y={c.y} textAnchor="middle" dominantBaseline="central"
+                    fontSize="56" filter="url(#emoji-shadow)">🚀</text>
+                )}
+
+                {/* Label below icon — single line */}
+                <text x={c.x} y={textY} textAnchor="middle" fill={labelColor}
+                  fontFamily="'Nunito',sans-serif" fontWeight="800" fontSize="17">{c.label}</text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+
+
+      {/* Detail Sheet */}
+      {selCat && (
+        <div className="overlay" onClick={e => { if(e.target===e.currentTarget) setSelCat(null); }}>
+          <div className="sheet">
+            <div className="sheet-handle"/>
+            <div className="sheet-hdr" style={{borderColor:`${selCat.color}30`}}>
+              <span style={{fontSize:'1.6rem'}}>{selCat.emoji}</span>
+              <h2 style={{color:selCat.color}}>{selCat.label}</h2>
+              <button className="sheet-close" onClick={() => setSelCat(null)}>✕</button>
+            </div>
+            <div className="sheet-body">
+              <p className="sheet-summary" style={{borderColor:selCat.color}}>{selCat.summary}</p>
+              <p className="sheet-detail">{selCat.detail}</p>
+              <div className="facts-grid" style={{marginBottom:16}}>
+                {selCat.facts.map((f,i) => (
+                  <div key={i} className="fact-chip" style={{borderColor:`${selCat.color}30`}}>
+                    <span style={{color:selCat.color,marginRight:4}}>›</span>{f}
+                  </div>
+                ))}
+              </div>
+
+              {/* Sub-nodes */}
+              <div style={{fontFamily:'monospace',fontSize:'.68rem',letterSpacing:'.08em',textTransform:'uppercase',color:'var(--text-dim)',marginBottom:8}}>
+                Deep dive — {selCat.subs.length} topics
+              </div>
+              <div className="subnodes">
+                {selCat.subs.map(sub => (
+                  <div key={sub.id} className={`subnode${openSub===sub.id?' open':''}`}
+                       style={{borderColor:`${selCat.color}25`}}>
+                    <div className="subnode-hdr" onClick={() => setOpenSub(s => s===sub.id?null:sub.id)}>
+                      <span style={{fontSize:'1.1rem'}}>{sub.emoji}</span>
+                      <span style={{color:selCat.color}}>{sub.label}</span>
+                      <span style={{fontSize:'.78rem',color:'var(--text-mid)',fontStyle:'italic',flex:1,paddingLeft:8,display:openSub===sub.id?'none':'block'}}>{sub.summary.slice(0,55)}…</span>
+                      <span className="subnode-arrow">⌄</span>
+                    </div>
+                    <div className="subnode-body">
+                      <p style={{marginBottom:6,fontStyle:'italic',color:selCat.color,fontSize:'.82rem'}}>{sub.summary}</p>
+                      <p>{sub.detail}</p>
+                      {sub.sources && <div style={{marginTop:10,display:'flex',flexWrap:'wrap',gap:4}}>
+                        <span style={{fontSize:'.68rem',fontWeight:700,color:'var(--text-dim)',marginRight:2,alignSelf:'center'}}>Sources:</span>
+                        {sub.sources.map(s => {
+                          const url = SOURCE_URLS[s];
+                          return url
+                            ? <a key={s} href={url} target="_blank" rel="noopener noreferrer"
+                                className="source-tag source-link"
+                                style={{display:'inline-flex',alignItems:'center',gap:4}}>
+                                🔗 {s}
+                              </a>
+                            : <span key={s} className="source-tag">📎 {s}</span>;
+                        })}
+                      </div>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════
+   LIVE CGM SIMULATOR
+════════════════════════════════════════ */
+const EV_TYPES = [
+  { id:'wake',      icon:'🌅', label:'Wake Up', sub:'feet on floor', fn: m => wakeEffect(m) },
+  { id:'meal_sm',   icon:'🍌', label:'Small Snack', sub:'15g carbs', fn: m => carbEffect(15,m) },
+  { id:'meal_md',   icon:'🍝', label:'Regular Meal', sub:'45g carbs', fn: m => carbEffect(45,m) },
+  { id:'meal_lg',   icon:'🍕', label:'Large Meal', sub:'80g carbs', fn: m => carbEffect(80,m) },
+  { id:'meal_pizza',icon:'🍔', label:'Pizza/Fatty', sub:'60g carbs+40g fat', fn: m => carbEffect(60,m)+fatEffect(40,m) },
+  { id:'bolus',     icon:'⚡', label:'Pre-Meal Bolus', sub:'4 units rapid', fn: m => insulinEffect(4,m) },
+  { id:'insulin',   icon:'💉', label:'Correction Dose', sub:'2 units rapid', fn: m => insulinEffect(2,m) },
+  { id:'walk',      icon:'🚶', label:'Short Walk', sub:'15 min light', fn: m => exerciseEffect(0.35,m,15) },
+  { id:'exercise',  icon:'🏃', label:'Cardio', sub:'45 min aerobic', fn: m => exerciseEffect(1,m,45) },
+  { id:'meter_err', icon:'🔴', label:'Meter Malfunction', sub:'unreliable reading', fn: () => 0 },
+  { id:'stress',    icon:'😤', label:'Stress Event', sub:'cortisol spike', fn: m => stressEffect(m) },
+  { id:'alcohol',   icon:'🍺', label:'Alcohol', sub:'2 drinks, delayed', fn: m => alcoholEffect(2,m) },
+];
+
+function SimulatorPage() {
+  const [running,   setRunning] = useState(false);
+  const [speed,     setSpeed]   = useState(1);
+  const [simMin,    setSimMin]  = useState(0);
+  const [glucose,   setGlucose] = useState(BASELINE_BG);
+  const [history,   setHistory] = useState([{t:0,g:BASELINE_BG}]);
+  const [events,    setEvents]  = useState([]);
+  const [annotation,setAnnot]  = useState(null);
+  const intervalRef = useRef(null);
+  const annotTimerRef = useRef(null);
+
+  // tick every (300/speed) ms = 1 sim-minute
+  useEffect(() => {
+    if (!running) { clearInterval(intervalRef.current); return; }
+    intervalRef.current = setInterval(() => {
+      setSimMin(t => {
+        const newT = t + 1;
+        setEvents(evs => {
+          setGlucose(prev => {
+            const drift = (BASELINE_BG - prev) * 0.003;
+            const delta = evs.reduce((sum, ev) => sum + evDelta(ev, newT - ev.start), 0);
+            const newG  = Math.max(40, Math.min(400, prev + delta + drift));
+
+            // Annotations
+            if (prev >= 70 && newG < 70) showAnnot('⚠️ Going Low!', "BG dropped below 70 mg/dL. Treat with 15g fast carbs.", '#FF3B30');
+            if (prev < 70 && newG >= 70) showAnnot('✅ Rising', "BG back in range.", '#30D158');
+            if (prev <= 180 && newG > 180) showAnnot('📈 High', "BG crossed 180. Consider correction dose.", '#FF9500');
+
+            setHistory(h => {
+              const next = [...h, {t:newT, g:Math.round(newG)}];
+              return next.length > 200 ? next.slice(-200) : next;
+            });
+            return Math.round(newG);
+          });
+          return evs;
+        });
+        return newT;
+      });
+    }, Math.round(300 / speed));
+    return () => clearInterval(intervalRef.current);
+  }, [running, speed]);
+
+  function showAnnot(title, msg, color) {
+    setAnnot({ title, msg, color });
+    clearTimeout(annotTimerRef.current);
+    annotTimerRef.current = setTimeout(() => setAnnot(null), 4000);
+  }
+
+  function addEvent(ev) {
+    if (ev.id === 'meter_err') {
+      // Random direction: spike (false low → panic eating) or drop (false high → over-correction bolus)
+      const spike = Math.random() > 0.5;
+      const dir = spike ? 1 : -1;
+      const meterFn = (m) => {
+        if (m > 22) return 0;
+        const peak = 40;
+        if (m <= 5) return dir * peak * (m / 5);
+        return dir * peak * Math.max(0, 1 - (m - 5) / 17);
+      };
+      setEvents(evs => [...evs, { ...ev, fn: meterFn, start: simMin, id: Date.now() }]);
+      if (spike) {
+        showAnnot('🔴 False Low Reading!', 'Meter showed a low — panic eating triggered. BG is now actually rising. Always verify a low before treating!', '#FF3B30');
+      } else {
+        showAnnot('🔴 False High Reading!', 'Meter showed a high — over-correction bolus given. BG now dropping unexpectedly. Always verify before correcting!', '#FF3B30');
+      }
+      return;
+    }
+
+    setEvents(evs => [...evs, { ...ev, start: simMin, id: Date.now() }]);
+    // Show teaching annotation
+    const msgs = {
+      wake:     ['🌅 Feet on the floor!', 'Cortisol + growth hormone surge. BG will climb ~65 mg/dL over 40 min even before eating.'],
+      meal_sm:  ['🍌 Snack added', 'Small carbs will start raising BG in ~15 min, peaking around 45 min.'],
+      meal_md:  ['🍝 Meal added', 'BG will rise over 45 min then gradually fall. Peak rise ~157 mg/dL.'],
+      meal_lg:  ['🍕 Large meal', 'Big carb load — BG peak of up to +280 mg/dL expected around 45 min.'],
+      meal_pizza:['🍔 Fatty meal', 'Initial carb rise + fat-delayed second rise 5–10 hours later!'],
+      bolus:    ['⚡ Pre-meal bolus taken', 'Rapid insulin active. BG will start dropping in ~20 min, peak action at 75 min.'],
+      insulin:  ['💉 Correction dose given', 'Rapid insulin peaks at 75 min, active for 4 hours. Watch for stacking!'],
+      walk:     ['🚶 Short walk taken', 'Even 15 min of light movement can drop BG 15–30 mg/dL and keeps insulin sensitivity elevated for hours.'],
+      exercise: ['🏃 Exercise started', 'BG will drop during cardio AND stay sensitive for up to 15 hours after.'],
+      stress:   ['😤 Stress spike', 'Cortisol + adrenaline will raise BG ~55 mg/dL over 30 min.'],
+      alcohol:  ['🍺 Alcohol consumed', 'Delayed danger: liver glucose suppression kicks in 90 min–12 hrs later. Glucagon may fail.'],
+    };
+    const [t, m] = msgs[ev.id] || ['Event added', ''];
+    showAnnot(t, m, C.auto);
+  }
+
+  function reset() {
+    setRunning(false); setSimMin(0); setGlucose(BASELINE_BG);
+    setHistory([{t:0,g:BASELINE_BG}]); setEvents([]); setAnnot(null);
+  }
+
+  const st = glucStatus(glucose);
+  const arrow = trendArrow(history);
+
+  // Chart data: show last 90 minutes
+  const W=780, H=200, PL=46, PR=12, PT=12, PB=28;
+  const CW=W-PL-PR, CH=H-PT-PB;
+  const windowSize = 90;
+  const wStart = Math.max(0, simMin - windowSize);
+  const wData = history.filter(p => p.t >= wStart);
+
+  const xs = t => PL + ((t - wStart) / windowSize) * CW;
+  const ys = g => PT + CH - ((Math.max(40,Math.min(400,g)) - 40) / 360) * CH;
+
+  const pathD = wData.length > 1
+    ? wData.map((p,i) => `${i===0?'M':'L'}${xs(p.t).toFixed(1)},${ys(p.g).toFixed(1)}`).join(' ')
+    : '';
+  const areaD = pathD && wData.length > 1
+    ? `${pathD} L${xs(wData[wData.length-1].t).toFixed(1)},${(PT+CH).toFixed(1)} L${xs(wStart).toFixed(1)},${(PT+CH).toFixed(1)} Z`
+    : '';
+
+  const curX = wData.length ? xs(wData[wData.length-1].t) : PL;
+  const curY = ys(glucose);
+
+  return (
+    <div className="page fade-in">
+      <div className="page-title" style={{color:C.auto}}>Live CGM Monitor</div>
+      <div className="page-sub">Real-time glucose simulation. Add events and watch it respond.</div>
+
+      {/* Monitor */}
+      <div className="sim-monitor fade-up">
+        {/* Header row */}
+        <div className="sim-header">
+          <div>
+            <div className="sim-time-display">{simTimeLabel(simMin)}</div>
+            <div style={{display:'flex',alignItems:'flex-end',gap:8}}>
+              <span className="sim-bg-big" style={{color:st.color}}>{glucose}</span>
+              <span className="sim-unit">mg/dL</span>
+              <span className="sim-arrow" style={{color:st.color}}>{arrow}</span>
+            </div>
+          </div>
+          <span className="sim-status-badge" style={{background:st.bg,color:st.color}}>{st.label}</span>
+        </div>
+
+        {/* Chart */}
+        <div style={{position:'relative',background:'#FAFAFE'}}>
+          <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg">
+            <defs>
+              <linearGradient id="lineGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={st.color} stopOpacity=".3"/>
+                <stop offset="100%" stopColor={st.color} stopOpacity=".02"/>
+              </linearGradient>
+              <clipPath id="cClip"><rect x={PL} y={PT} width={CW} height={CH}/></clipPath>
+            </defs>
+
+            {/* Zone bands */}
+            <rect x={PL} y={ys(400)} width={CW} height={ys(250)-ys(400)} fill="#FF3B30" fillOpacity=".12" clipPath="url(#cClip)"/>
+            <rect x={PL} y={ys(250)} width={CW} height={ys(180)-ys(250)} fill="#FF9500" fillOpacity=".12" clipPath="url(#cClip)"/>
+            <rect x={PL} y={ys(180)} width={CW} height={ys(70)-ys(180)} fill="#1DB954" fillOpacity=".09" clipPath="url(#cClip)"/>
+            <rect x={PL} y={ys(70)} width={CW} height={ys(54)-ys(70)}   fill="#FF9500" fillOpacity=".14" clipPath="url(#cClip)"/>
+            <rect x={PL} y={ys(54)} width={CW} height={ys(40)-ys(54)}   fill="#FF1B1B" fillOpacity=".15" clipPath="url(#cClip)"/>
+
+            {/* Y labels */}
+            {[70,100,140,180,250].map(v => (
+              <g key={v}>
+                <line x1={PL} x2={PL+CW} y1={ys(v)} y2={ys(v)} stroke="rgba(30,22,80,.07)" strokeWidth="1"/>
+                <text x={PL-5} y={ys(v)+4} textAnchor="end" fill="rgba(30,22,80,.38)" fontSize="10" fontFamily="'Nunito',sans-serif" fontWeight="700">{v}</text>
+              </g>
+            ))}
+
+            {/* Time ticks */}
+            {[-60,-45,-30,-15,0].map(offset => {
+              const t = simMin + offset;
+              if (t < 0) return null;
+              return <text key={offset} x={xs(t)} y={H-4} textAnchor="middle" fill="rgba(30,22,80,.35)" fontSize="9" fontFamily="'Nunito',sans-serif" fontWeight="700">{offset===0?'now':`${-offset}m`}</text>;
+            })}
+
+            {/* Event markers */}
+            {events.filter(ev => ev.start >= wStart).map(ev => {
+              const x = xs(ev.start);
+              return (
+                <g key={ev.id}>
+                  <line x1={x} x2={x} y1={PT} y2={PT+CH} stroke={C.auto} strokeWidth="1" strokeDasharray="4 3" strokeOpacity=".5" clipPath="url(#cClip)"/>
+                  <text x={x} y={PT-1} textAnchor="middle" fontSize="11">{ev.icon}</text>
+                </g>
+              );
+            })}
+
+            {/* Area fill */}
+            {areaD && <path d={areaD} fill="url(#lineGrad)" clipPath="url(#cClip)"/>}
+
+            {/* Line */}
+            {pathD && <path d={pathD} fill="none" stroke={st.color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" clipPath="url(#cClip)"/>}
+
+            {/* Pulsing current dot */}
+            {wData.length > 0 && <>
+              <circle cx={curX} cy={curY} r="8" fill={st.color} fillOpacity=".15" clipPath="url(#cClip)" style={{animation:running?'pulse 1.2s ease-in-out infinite':''}}/>
+              <circle cx={curX} cy={curY} r="4" fill={st.color} clipPath="url(#cClip)"/>
+            </>}
+          </svg>
+
+          {/* Annotation bubble */}
+          {annotation && (
+            <div className="annotation" style={{borderColor:annotation.color,top:8,right:8}}>
+              <div style={{fontWeight:800,color:annotation.color,marginBottom:3,fontSize:'.78rem'}}>{annotation.title}</div>
+              <div style={{color:'var(--text-mid)',fontSize:'.72rem',fontWeight:600}}>{annotation.msg}</div>
+            </div>
+          )}
+        </div>
+
+        {/* Controls */}
+        <div className="sim-controls">
+          <button className="btn" style={{
+            background: running ? 'rgba(255,59,48,.12)' : 'rgba(29,185,84,.12)',
+            color: running ? '#CC2A20' : '#0D7A39',
+            border: `2px solid ${running?'rgba(255,59,48,.3)':'rgba(29,185,84,.3)'}`,
+            padding:'7px 16px', fontSize:'.84rem', fontWeight:800,
+          }} onClick={() => setRunning(r => !r)}>
+            {running ? '⏸ Pause' : '▶ Start'}
+          </button>
+          <button className="btn btn-ghost btn-sm" onClick={reset}>↺ Reset</button>
+          <div style={{display:'flex',gap:4,marginLeft:'auto'}}>
+            {[1,3,5,10].map(s => (
+              <button key={s} className={`speed-btn${speed===s?' active':''}`} onClick={() => setSpeed(s)}>{s}×</button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Active events */}
+      {events.length > 0 && (
+        <div className="card fade-up" style={{animationDelay:'.05s'}}>
+          <div className="card-title">Active Events</div>
+          <div className="active-events">
+            {events.map(ev => (
+              <div key={ev.id} className="ev-pill">
+                <span>{ev.icon}</span>
+                <span style={{fontWeight:700}}>{ev.label}</span>
+                <span className="ev-pill-time">t+{simMin-ev.start}min</span>
+                <button onClick={() => setEvents(es => es.filter(e => e.id !== ev.id))} style={{background:'none',border:'none',cursor:'pointer',color:'var(--text-dim)',marginLeft:4}}>✕</button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Event buttons */}
+      <div className="card fade-up" style={{animationDelay:'.1s'}}>
+        <div className="card-title">Trigger an Event</div>
+        <div className="event-grid">
+          {EV_TYPES.map(ev => (
+            <button key={ev.id} className="ev-card" onClick={() => addEvent(ev)}>
+              <span className="ev-icon">{ev.icon}</span>
+              <span className="ev-label">{ev.label}</span>
+              <span className="ev-sub">{ev.sub}</span>
+            </button>
+          ))}
+        </div>
+        <div style={{fontSize:'.75rem',color:'var(--text-dim)',fontFamily:'monospace',marginTop:4}}>
+          Tap an event to trigger it at the current simulation time. Watch the chart respond.
+        </div>
+      </div>
+
+      {/* Teaching callout */}
+      <div className="card fade-up" style={{animationDelay:'.15s',borderColor:`${C.hidden}30`,background:`${C.hidden}08`}}>
+        <div style={{fontWeight:700,fontSize:'.85rem',color:C.hidden,marginBottom:8}}>⚠️ Hidden T1D Facts — Revealed by this Sim</div>
+        <div style={{fontSize:'.8rem',color:'var(--text-mid)',lineHeight:1.7}}>
+          <b style={{color:'var(--text)'}}>🍕 Pizza/Fatty Meal:</b> Notice the <i>second BG rise hours later</i> — fat delays gastric emptying.<br/>
+          <b style={{color:'var(--text)'}}>🍺 Alcohol:</b> BG drops are <i>delayed by 90min–12 hours</i> and glucagon rescue fails.<br/>
+          <b style={{color:'var(--text)'}}>🏃 Exercise:</b> BG drops during AND stays low for <i>up to 15 hours</i> after.<br/>
+          <b style={{color:'var(--text)'}}>💉+💉 Stacking:</b> Try two insulin doses close together — watch them compound.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════
+   QUIZ PAGE
+════════════════════════════════════════ */
+function QuizPage() {
+  const [idx,    setIdx]    = useState(0);
+  const [chosen, setChosen] = useState(null);   // index of picked option, or null
+  const [score,  setScore]  = useState(0);
+  const [log,    setLog]    = useState([]);
+  const [done,   setDone]   = useState(false);
+  const [filter, setFilter] = useState('all');
+
+  const filtered = filter==='all' ? QUIZ : QUIZ.filter(q => q.cat===filter);
+  const q = filtered[idx];
+  const answered = chosen !== null;
+  const progress = ((idx + (answered?1:0)) / filtered.length) * 100;
+
+  const restart = () => { setIdx(0); setChosen(null); setScore(0); setLog([]); setDone(false); };
+
+  const pick = (i) => {
+    if (answered) return;
+    setChosen(i);
+    if (i === q.ai) setScore(s => s+1);
+    setLog(l => [...l, { correct: i===q.ai, q: q.q }]);
+  };
+
+  const next = () => {
+    if (idx + 1 >= filtered.length) setDone(true);
+    else { setIdx(i => i+1); setChosen(null); }
+  };
+
+  const optBg = (i) => {
+    if (!answered) return 'var(--surface2)';
+    if (i === q.ai) return 'rgba(29,185,84,.14)';
+    if (i === chosen) return 'rgba(255,59,48,.12)';
+    return 'var(--surface2)';
+  };
+  const optBorder = (i) => {
+    if (!answered) return 'var(--border)';
+    if (i === q.ai) return '2px solid rgba(29,185,84,.55)';
+    if (i === chosen) return '2px solid rgba(255,59,48,.45)';
+    return 'var(--border)';
+  };
+  const optColor = (i) => {
+    if (!answered) return 'var(--text)';
+    if (i === q.ai) return '#0D7A39';
+    if (i === chosen) return '#CC2A20';
+    return 'var(--text-dim)';
+  };
+
+  if (!q && !done) return <div className="page"><p style={{color:'var(--text-mid)',marginTop:20}}>No questions for this category.</p></div>;
+
+  if (done) {
+    const pct = Math.round(score / filtered.length * 100);
+    const emoji = pct>=90?'🏆':pct>=70?'⭐':pct>=50?'💪':'📚';
+    return (
+      <div className="page fade-in">
+        <div className="page-title" style={{color:C.cure}}>Results</div>
+        <div className="card score-screen">
+          <span className="score-emoji">{emoji}</span>
+          <div className="score-big" style={{color:C.bs}}>{score}/{filtered.length}</div>
+          <div className="score-sub">{pct}% — {pct>=90?"Expert level":pct>=70?"Strong grasp":pct>=50?"Good start":"Keep learning"}</div>
+          <div style={{width:'100%',marginBottom:20}}>
+            {log.map((k,i) => (
+              <div key={i} className="score-row">
+                <span style={{fontSize:'1rem',color:k.correct?'#0D7A39':'#CC2A20'}}>{k.correct?'✓':'✗'}</span>
+                <span style={{fontSize:'.8rem'}}>{filtered[i]?.q}</span>
+              </div>
+            ))}
+          </div>
+          <button className="btn btn-primary" style={{width:'100%'}} onClick={restart}>↺ Play Again</button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="page fade-in">
+      <div className="page-title" style={{color:C.bs}}>T1D Quiz</div>
+      <div className="page-sub">Pick the correct answer. Research-backed questions.</div>
+
+      {/* Filter + Restart row */}
+      <div style={{display:'flex',gap:6,flexWrap:'wrap',marginBottom:14,alignItems:'center'}}>
+        {['all','autoimmune','bloodsugar','beyond','hidden','cure'].map(f => (
+          <button key={f} onClick={() => { setFilter(f); restart(); }} style={{
+            padding:'5px 11px',borderRadius:99,border:`1px solid ${filter===f?(CAT_COLORS[f]||C.root):'var(--border)'}`,
+            background: filter===f ? `${CAT_COLORS[f]||C.root}20`:'transparent',
+            cursor:'pointer',fontFamily:'monospace',fontSize:'.72rem',
+            color: filter===f ? (CAT_COLORS[f]||C.root):'var(--text-dim)',
+          }}>{f==='all'?'All':CAT_LABELS[f]}</button>
+        ))}
+        <button onClick={restart} style={{marginLeft:'auto',padding:'5px 12px',borderRadius:99,
+          border:'1px solid var(--border)',background:'transparent',cursor:'pointer',
+          fontSize:'.72rem',color:'var(--text-dim)',fontWeight:700}}>↺ Restart</button>
+      </div>
+
+      <div className="card fade-up">
+        <div className="qprog"><div className="qprog-fill" style={{width:`${progress}%`}}/></div>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:12}}>
+          <div className="q-num">Q {idx+1} / {filtered.length}</div>
+          <div style={{fontFamily:'monospace',fontSize:'.75rem',fontWeight:800,color:C.cure}}>Score: {score}</div>
+        </div>
+
+        <div className="q-cat">
+          <span style={{color:CAT_COLORS[q.cat]||C.auto}}>● {CAT_LABELS[q.cat]}</span>
+        </div>
+
+        <div className="q-text">{q.q}</div>
+
+        {/* Multiple choice options */}
+        <div style={{display:'flex',flexDirection:'column',gap:9,marginBottom:14}}>
+          {q.opts.map((opt, i) => (
+            <button key={i} onClick={() => pick(i)} style={{
+              display:'flex',alignItems:'flex-start',gap:10,
+              padding:'11px 14px',borderRadius:12,textAlign:'left',cursor: answered?'default':'pointer',
+              background: optBg(i), border: optBorder(i),
+              color: optColor(i), fontFamily:'Nunito,sans-serif',fontSize:'.85rem',fontWeight:700,
+              transition:'background .2s,border .2s',
+            }}>
+              <span style={{
+                minWidth:22,height:22,borderRadius:'50%',display:'flex',alignItems:'center',justifyContent:'center',
+                fontSize:'.72rem',fontWeight:900,flexShrink:0,marginTop:1,
+                background: !answered ? `${C.bs}22` : i===q.ai ? 'rgba(29,185,84,.25)' : i===chosen ? 'rgba(255,59,48,.2)' : 'var(--bg2)',
+                color: !answered ? C.bs : i===q.ai ? '#0D7A39' : i===chosen ? '#CC2A20' : 'var(--text-dim)',
+              }}>{'ABCD'[i]}</span>
+              <span style={{lineHeight:1.45}}>{opt}</span>
+              {answered && i===q.ai && <span style={{marginLeft:'auto',fontSize:'1rem',flexShrink:0}}>✓</span>}
+              {answered && i===chosen && i!==q.ai && <span style={{marginLeft:'auto',fontSize:'1rem',flexShrink:0}}>✗</span>}
+            </button>
+          ))}
+        </div>
+
+        {/* Explanation — shown after answering */}
+        {answered && (
+          <div className="q-flip" style={{borderColor: chosen===q.ai ? 'rgba(29,185,84,.3)' : 'rgba(255,59,48,.25)',
+            background: chosen===q.ai ? 'rgba(29,185,84,.06)' : 'rgba(255,59,48,.05)'}}>
+            <div style={{fontWeight:800,fontSize:'.82rem',marginBottom:6,color: chosen===q.ai?'#0D7A39':'#CC2A20'}}>
+              {chosen===q.ai ? '🎉 Correct!' : `✗ The answer was: ${q.opts[q.ai]}`}
+            </div>
+            <div className="q-explain">{q.ex}</div>
+            {q.src && <div className="q-src">📎 {q.src}</div>}
+            <button className="btn btn-primary" style={{width:'100%',marginTop:12}} onClick={next}>
+              {idx+1 >= filtered.length ? 'See Results →' : 'Next Question →'}
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="card fade-up" style={{animationDelay:'.12s',borderColor:`${C.beyond}30`,background:`${C.beyond}12`,padding:0,overflow:'hidden'}}>
+        <div style={{background:`${C.beyond}18`,padding:'10px 16px',borderBottom:`1px solid ${C.beyond}20`,
+          fontFamily:'monospace',fontSize:'.68rem',letterSpacing:'.06em',textTransform:'uppercase',color:C.beyond,fontWeight:800}}>🔬 Research note</div>
+        <div style={{padding:'12px 16px',fontSize:'.83rem',color:'var(--text)',lineHeight:1.65}}>
+          {idx % 3 === 0 && "T1D requires approximately 180 extra decisions per day — more than most people make in a week about most topics."}
+          {idx % 3 === 1 && "The DCCT trial (1993) remains the landmark study proving tight glucose control dramatically reduces T1D complications — results that still guide care today."}
+          {idx % 3 === 2 && "TrialNet offers free screening for relatives of T1D patients to detect autoantibodies years before symptoms appear. Early detection opens a window for intervention."}
+        </div>
+      </div>
+
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════
+   WALK CHROMA SCENE (named component — needs hooks)
+════════════════════════════════════════ */
+function WalkChromaScene() {
+  return (
+    <div style={{margin:'0 -16px',background:'linear-gradient(160deg,#E8FFF4,#C8F5E4)',overflow:'hidden',position:'relative'}}>
+      {/* Stat header */}
+      <div style={{display:'flex',alignItems:'center',gap:14,padding:'14px 20px 8px'}}>
+        <div style={{fontSize:'2.4rem',lineHeight:1}}>🚶‍♀️</div>
+        <div>
+          <div style={{fontSize:'1rem',fontWeight:900,color:'#1A6B3A'}}>−20 to −40 mg/dL</div>
+          <div style={{fontSize:'.68rem',fontWeight:600,color:'rgba(26,107,58,.55)',marginTop:2}}>from just 10–15 min of walking</div>
+        </div>
+        <div style={{marginLeft:'auto',background:'rgba(26,107,58,.12)',border:'1.5px solid rgba(26,107,58,.28)',borderRadius:10,padding:'5px 12px',textAlign:'center'}}>
+          <div style={{fontSize:'.6rem',fontWeight:900,color:'#1A6B3A',letterSpacing:'.07em'}}>NO INSULIN</div>
+          <div style={{fontSize:'.85rem',fontWeight:900,color:'#1A6B3A'}}>needed</div>
+        </div>
+      </div>
+      {/* Pre-keyed animated WebP — no canvas, no server needed */}
+      <div style={{position:'relative',height:180,overflow:'hidden'}}>
+        <img src="walk_nobg.webp" alt="" style={{width:'100%',height:'100%',objectFit:'contain',display:'block'}}/>
+        <div style={{position:'absolute',bottom:8,right:10,background:'rgba(0,80,40,.3)',borderRadius:8,padding:'3px 8px',fontSize:'.6rem',fontWeight:800,color:'#1A6B3A'}}>BG dropping with movement</div>
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════
+   PRO TIPS PAGE
+════════════════════════════════════════ */
+function ProTipsPage() {
+  const [step, setStep] = React.useState(0);
+  const scrollRef = React.useRef(null);
+
+  React.useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const onScroll = () => {
+      const i = Math.round(el.scrollLeft / el.offsetWidth);
+      if (i !== step) { setStep(i); }
+    };
+    el.addEventListener('scroll', onScroll, {passive:true});
+    return () => el.removeEventListener('scroll', onScroll);
+  }, [step]);
+
+  const goTo = i => {
+    if (scrollRef.current) scrollRef.current.scrollTo({left: i * scrollRef.current.offsetWidth, behavior:'smooth'});
+  };
+
+  const sections = [
+    {
+      num:'01', title:'Move Your Body', color:C.cure,
+      summary:'Even a short walk can drop BG 20–40 mg/dL — no insulin needed.',
+      scene: WalkChromaScene,
+      items:[
+        {h:'10-min walk drops BG 20–40 mg/dL', b:'Muscle contractions pull glucose directly into cells without needing insulin. No dose required.'},
+        {h:'Cardio lowers BG — resistance can raise it', b:'Aerobic exercise lowers BG quickly. Heavy lifting temporarily raises it from adrenaline — plan around this.'},
+        {h:'Exercise effect lasts up to 15 hours', b:'After an afternoon workout, muscles keep absorbing glucose overnight. Nearly half of T1D patients get nocturnal lows after evening exercise.'},
+        {h:'Post-meal walk = TIR superpower', b:'A 15-minute walk after eating is one of the most effective ways to blunt a post-meal spike and improve Time-in-Range.'},
+      ],
+    },
+    {
+      num:'02', title:'Not All Carbs Are Equal', color:C.bs,
+      summary:'The same 45g of carbs from juice vs oats creates a completely different BG curve.',
+      scene: () => (
+        <div style={{margin:'0 -16px',background:'linear-gradient(180deg,#FFFBEC,#FFF3C4)',overflow:'hidden',position:'relative'}}>
+          <style>{`
+            @keyframes traceFast{from{stroke-dashoffset:520}to{stroke-dashoffset:0}}
+            @keyframes traceSlow{from{stroke-dashoffset:440}to{stroke-dashoffset:0}}
+          `}</style>
+          {/* Stat header */}
+          <div style={{display:'flex',alignItems:'center',gap:14,padding:'14px 20px 8px'}}>
+            <div>
+              <div style={{fontSize:'1rem',fontWeight:900,color:'#7A5200'}}>Same 45g carbs</div>
+              <div style={{fontSize:'.68rem',fontWeight:600,color:'rgba(122,82,0,.55)',marginTop:2}}>completely different BG curves</div>
+            </div>
+            <div style={{marginLeft:'auto',display:'flex',gap:14,alignItems:'center'}}>
+              <div style={{display:'flex',alignItems:'center',gap:5}}>
+                <div style={{width:18,height:3,borderRadius:99,background:'#E03000'}}/>
+                <span style={{fontSize:'.63rem',fontWeight:800,color:'#E03000'}}>White bread</span>
+              </div>
+              <div style={{display:'flex',alignItems:'center',gap:5}}>
+                <div style={{width:18,height:3,borderRadius:99,background:'#1A8040'}}/>
+                <span style={{fontSize:'.63rem',fontWeight:800,color:'#1A8040'}}>Brown rice</span>
+              </div>
+            </div>
+          </div>
+          {/* Chart: HTML labels + SVG paths only */}
+          <div style={{position:'relative',height:110}}>
+            <div style={{position:'absolute',top:4,left:18,fontSize:9,color:'#7A5200',fontWeight:800,opacity:.7}}>180</div>
+            <div style={{position:'absolute',top:54,left:18,fontSize:9,color:'#7A5200',fontWeight:800,opacity:.7}}>70</div>
+            <div style={{position:'absolute',bottom:7,left:18,fontSize:8,color:'rgba(122,82,0,.5)',fontWeight:700}}>0 min</div>
+            <div style={{position:'absolute',bottom:7,left:'50%',transform:'translateX(-50%)',fontSize:8,color:'rgba(122,82,0,.5)',fontWeight:700,whiteSpace:'nowrap'}}>60 min</div>
+            <div style={{position:'absolute',bottom:7,right:18,fontSize:8,color:'rgba(122,82,0,.5)',fontWeight:700}}>2 hrs</div>
+            <svg width="100%" height="100%" viewBox="0 0 375 110" preserveAspectRatio="none" style={{position:'absolute',top:0,left:0,display:'block'}}>
+              <rect x="0" y="16" width="375" height="56" fill="rgba(46,204,113,.08)"/>
+              <line x1="0" y1="16" x2="375" y2="16" stroke="rgba(122,82,0,.18)" strokeWidth=".8" strokeDasharray="4 3"/>
+              <line x1="0" y1="72" x2="375" y2="72" stroke="rgba(122,82,0,.18)" strokeWidth=".8" strokeDasharray="4 3"/>
+              {/* White bread — fast spike above 180 */}
+              <path d="M0,72 Q30,68 60,58 Q85,40 105,8 Q122,0 142,4 Q162,10 182,32 Q215,62 255,70 Q305,74 375,74"
+                fill="none" stroke="#E03000" strokeWidth="2.8" strokeLinecap="round"
+                style={{strokeDasharray:520,animation:'traceFast 3s ease-out forwards'}}/>
+              {/* Brown rice — gentle rise, stays in range */}
+              <path d="M0,72 Q50,70 100,66 Q155,59 205,50 Q255,44 305,42 Q340,42 375,42"
+                fill="none" stroke="#1A8040" strokeWidth="2.8" strokeLinecap="round"
+                style={{strokeDasharray:440,animation:'traceSlow 3s ease-out .4s forwards'}}/>
+            </svg>
+          </div>
+        </div>
+      ),
+      items:[
+        {h:'Glycemic Index matters', b:'White bread spikes BG in 15–30 min. Legumes and whole grains rise much more slowly — same carb count, very different curves.'},
+        {h:'Liquid carbs hit the hardest', b:'Juice and soda absorb almost instantly. The same 45g from OJ vs steel-cut oats creates a completely different BG response.'},
+        {h:'Fiber is your buffer', b:'High-fiber meals produce significantly smaller BG rises by slowing gastric emptying — even with the same number of carbs.'},
+        {h:'Fat delays the spike for hours', b:'Pizza and burgers cause a second BG rise 4–8 hours after eating from the fat content. This is why pizza is notorious for overnight highs.'},
+      ],
+    },
+    {
+      num:'03', title:'The Morning Effect', color:C.beyond,
+      summary:'When your feet hit the floor, cortisol surges — BG can jump before you eat anything.',
+      scene: () => (
+        <div style={{margin:'0 -16px',position:'relative',height:200,background:'linear-gradient(180deg,#1A1060 0%,#5B2FA0 30%,#FF8C42 65%,#FFD93D 100%)',overflow:'hidden'}}>
+          <style>{`
+            @keyframes sunFloat{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-5px)}}
+            @keyframes bgRise2{from{stroke-dashoffset:480}to{stroke-dashoffset:0}}
+          `}</style>
+          {/* Floating sun */}
+          <div style={{position:'absolute',top:22,left:'50%',transform:'translateX(-50%)',fontSize:'3.4rem',animation:'sunFloat 3s ease-in-out infinite',lineHeight:1}}>☀️</div>
+          {/* Dawn phenomenon badge — top right */}
+          <div style={{position:'absolute',top:14,right:16,fontSize:'.72rem',fontWeight:900,color:C.beyond,background:'rgba(0,0,0,.18)',borderRadius:8,padding:'3px 8px'}}>Dawn phenomenon</div>
+          {/* Full-width rising BG line — SVG paths only, no text */}
+          <svg width="100%" height="110" viewBox="0 0 375 110" preserveAspectRatio="none" style={{position:'absolute',bottom:0,left:0,display:'block'}}>
+            <path d="M0,98 Q50,94 100,86 Q160,72 220,50 Q280,28 340,10 Q360,6 375,4"
+              fill="none" stroke="rgba(255,218,70,.95)" strokeWidth="3.5" strokeLinecap="round"
+              style={{strokeDasharray:480,animation:'bgRise2 3s ease-out forwards'}}/>
+          </svg>
+          {/* HTML text labels — crisp, no SVG stretching */}
+          <div style={{position:'absolute',bottom:26,left:18,fontSize:11,fontWeight:900,color:C.beyond,whiteSpace:'nowrap'}}>BG rising without food →</div>
+        </div>
+      ),
+      items:[
+        {h:'Feet on the floor = BG rise', b:'The moment you stand up, cortisol and growth hormone surge — BG can jump 20–60 mg/dL within 30–60 minutes of waking, before eating anything.'},
+        {h:'Dawn Phenomenon (3–8am)', b:'Growth hormone and cortisol peak between 3am and 8am. In T1D there is no automatic insulin response — BG rises unchecked.'},
+        {h:'Morning insulin needs are higher', b:'A bowl of oatmeal at 7am may need 40% more insulin than the same bowl at 7pm due to morning hormone resistance.'},
+        {h:'Check BG before your feet hit the floor', b:'Checking your CGM before standing gives you a true fasting baseline — before cortisol has already shifted it.'},
+      ],
+    },
+    {
+      num:'04', title:'Bolusing Smart', color:C.auto,
+      summary:'Pre-bolusing 15–20 min before eating keeps insulin matched to carbs — not playing catch-up.',
+      scene: () => (
+        <div style={{margin:'0 -16px',background:'linear-gradient(180deg,#ECFFFD,#C8F5F0)',overflow:'hidden',position:'relative'}}>
+          <style>{`
+            @keyframes flatBG{from{stroke-dashoffset:450}to{stroke-dashoffset:0}}
+            @keyframes bolusSpike{from{stroke-dashoffset:520}to{stroke-dashoffset:0}}
+          `}</style>
+          {/* Stat header */}
+          <div style={{display:'flex',alignItems:'center',gap:14,padding:'14px 20px 8px'}}>
+            <div style={{fontSize:'2.2rem',lineHeight:1}}>💉</div>
+            <div>
+              <div style={{fontSize:'1rem',fontWeight:900,color:'#0A6B5E'}}>Pre-bolus 15–20 min early</div>
+              <div style={{fontSize:'.68rem',fontWeight:600,color:'rgba(10,107,94,.55)',marginTop:2}}>insulin ready when carbs arrive</div>
+            </div>
+            <div style={{marginLeft:'auto',display:'flex',gap:12,alignItems:'center'}}>
+              <div style={{display:'flex',alignItems:'center',gap:5}}>
+                <div style={{width:18,height:3,borderRadius:99,background:'#21BCA8'}}/>
+                <span style={{fontSize:'.62rem',fontWeight:800,color:'#0A6B5E'}}>Pre-bolus</span>
+              </div>
+              <div style={{display:'flex',alignItems:'center',gap:5}}>
+                <div style={{width:18,height:3,borderRadius:99,background:'#E03000'}}/>
+                <span style={{fontSize:'.62rem',fontWeight:800,color:'#E03000'}}>No pre-bolus</span>
+              </div>
+            </div>
+          </div>
+          {/* Chart: HTML labels + SVG paths only */}
+          <div style={{position:'relative',height:110}}>
+            <div style={{position:'absolute',top:4,left:18,fontSize:9,color:'#0A6B5E',fontWeight:800,opacity:.7}}>180</div>
+            <div style={{position:'absolute',top:54,left:18,fontSize:9,color:'#0A6B5E',fontWeight:800,opacity:.7}}>70</div>
+            <div style={{position:'absolute',bottom:7,left:18,fontSize:8,color:'rgba(10,107,94,.5)',fontWeight:700}}>Meal</div>
+            <div style={{position:'absolute',bottom:7,left:'50%',transform:'translateX(-50%)',fontSize:8,color:'rgba(10,107,94,.5)',fontWeight:700,whiteSpace:'nowrap'}}>30 min</div>
+            <div style={{position:'absolute',bottom:7,right:18,fontSize:8,color:'rgba(10,107,94,.5)',fontWeight:700}}>2 hrs</div>
+            <svg width="100%" height="100%" viewBox="0 0 375 110" preserveAspectRatio="none" style={{position:'absolute',top:0,left:0,display:'block'}}>
+              <rect x="0" y="16" width="375" height="56" fill="rgba(33,188,168,.1)"/>
+              <line x1="0" y1="16" x2="375" y2="16" stroke="rgba(10,107,94,.18)" strokeWidth=".8" strokeDasharray="4 3"/>
+              <line x1="0" y1="72" x2="375" y2="72" stroke="rgba(10,107,94,.18)" strokeWidth=".8" strokeDasharray="4 3"/>
+              {/* Pre-bolus — stays flat in range */}
+              <path d="M0,72 Q60,72 110,64 Q155,48 195,40 Q235,36 290,38 Q330,40 375,42"
+                fill="none" stroke="#21BCA8" strokeWidth="2.8" strokeLinecap="round"
+                style={{strokeDasharray:450,animation:'flatBG 3s ease-out forwards'}}/>
+              {/* No pre-bolus — spikes well above 180 */}
+              <path d="M0,72 Q40,70 80,66 Q100,58 118,22 Q134,4 152,6 Q172,10 192,28 Q225,58 265,68 Q315,74 375,74"
+                fill="none" stroke="#E03000" strokeWidth="2.8" strokeLinecap="round"
+                style={{strokeDasharray:520,animation:'bolusSpike 3s ease-out .3s forwards'}}/>
+            </svg>
+          </div>
+        </div>
+      ),
+      items:[
+        {h:'Pre-bolus 15–20 min before eating', b:'Rapid-acting insulin takes 15–20 minutes to start. Injecting right before eating means insulin is always playing catch-up with carbs.'},
+        {h:'Check Insulin on Board (IOB) first', b:'Rapid insulin stays active for about 4 hours. Ignoring IOB is the number one cause of dangerous stacking lows.'},
+        {h:'Fat and protein = extended bolus', b:'For fatty meals, the carb spike comes first, then fat triggers a second rise 4–8 hours later. Consider splitting the dose.'},
+        {h:'Correct highs gradually', b:'One measured correction dose, then patience — checking in 2 hours before re-dosing — produces smoother, safer results.'},
+      ],
+    },
+    {
+      num:'05', title:'Lifestyle Levers', color:C.hidden,
+      summary:'Stress, sleep, and hydration all move your blood sugar — even without food.',
+      scene: () => (
+        <div style={{margin:'0 -16px',background:'linear-gradient(180deg,#FFF5EF,#FFE4CC)',overflow:'hidden',position:'relative'}}>
+          <style>{`
+            @keyframes traceLife{from{stroke-dashoffset:600}to{stroke-dashoffset:0}}
+          `}</style>
+          {/* Stat header */}
+          <div style={{display:'flex',alignItems:'center',gap:14,padding:'14px 20px 8px'}}>
+            <div>
+              <div style={{fontSize:'1rem',fontWeight:900,color:'#8A3800'}}>Your day at a glance</div>
+              <div style={{fontSize:'.68rem',fontWeight:600,color:'rgba(138,56,0,.55)',marginTop:2}}>stress, sleep and water all move BG</div>
+            </div>
+            <div style={{marginLeft:'auto',display:'flex',gap:10,alignItems:'center'}}>
+              <span style={{fontSize:'.68rem',fontWeight:800,color:'#CC2200'}}>😤 stress</span>
+              <span style={{fontSize:'.68rem',fontWeight:800,color:'#0A6B5E'}}>💧 water</span>
+              <span style={{fontSize:'.68rem',fontWeight:800,color:'#5B1FBF'}}>😴 sleep</span>
+            </div>
+          </div>
+          {/* Chart: HTML labels + event emojis + SVG paths only */}
+          <div style={{position:'relative',height:130}}>
+            {/* IN RANGE label — centered in the band (y=46 to y=96, center=71) */}
+            <div style={{position:'absolute',top:62,left:18,fontSize:8,color:'#8A3800',fontWeight:900,opacity:.6}}>IN RANGE</div>
+            {/* Time labels — evenly spaced across 12hr day (6am–6pm) */}
+            <div style={{position:'absolute',bottom:7,left:18,fontSize:8,color:'rgba(138,56,0,.5)',fontWeight:700}}>6am</div>
+            <div style={{position:'absolute',bottom:7,left:'25%',fontSize:8,color:'rgba(138,56,0,.5)',fontWeight:700}}>9am</div>
+            <div style={{position:'absolute',bottom:7,left:'50%',transform:'translateX(-50%)',fontSize:8,color:'rgba(138,56,0,.5)',fontWeight:700}}>12pm</div>
+            <div style={{position:'absolute',bottom:7,left:'75%',fontSize:8,color:'rgba(138,56,0,.5)',fontWeight:700}}>3pm</div>
+            <div style={{position:'absolute',bottom:7,right:18,fontSize:8,color:'rgba(138,56,0,.5)',fontWeight:700}}>6pm</div>
+            {/* Event emojis — positioned exactly above SVG circles
+                SVG viewBox 375×130 = pixel coords since container is 130px tall
+                😤 stress:  cx=92  → left=92/375=24.5%,  cy=18 → top=18-16=2px
+                💧 water:   cx=155 → left=155/375=41.3%, cy=74 → top=74-16=58px
+                😴 sleep:   cx=202 → left=202/375=53.9%, cy=72 → top=72-16=56px */}
+            <div style={{position:'absolute',top:2, left:'24.5%',transform:'translateX(-50%)',fontSize:14,lineHeight:1}}>😤</div>
+            <div style={{position:'absolute',top:58,left:'41.3%',transform:'translateX(-50%)',fontSize:14,lineHeight:1}}>💧</div>
+            <div style={{position:'absolute',top:56,left:'53.9%',transform:'translateX(-50%)',fontSize:14,lineHeight:1}}>😴</div>
+            <svg width="100%" height="100%" viewBox="0 0 375 130" preserveAspectRatio="none" style={{position:'absolute',top:0,left:0,display:'block'}}>
+              <rect x="0" y="46" width="375" height="50" fill="rgba(255,140,66,.1)"/>
+              <line x1="0" y1="46" x2="375" y2="46" stroke="rgba(138,56,0,.18)" strokeWidth=".8" strokeDasharray="4 3"/>
+              <line x1="0" y1="96" x2="375" y2="96" stroke="rgba(138,56,0,.18)" strokeWidth=".8" strokeDasharray="4 3"/>
+              {/* BG journey line */}
+              <path d="M0,72 Q18,70 35,70 Q55,70 70,68 Q84,66 92,22 Q97,8 108,12 Q118,22 128,62 Q138,78 155,74 Q165,70 178,92 Q188,106 202,72 Q216,50 236,64 Q256,72 278,70 Q310,68 375,68"
+                fill="none" stroke="#FF8C42" strokeWidth="3" strokeLinecap="round"
+                style={{strokeDasharray:600,animation:'traceLife 4s ease-out forwards'}}/>
+              {/* Event circles */}
+              <circle cx="92" cy="18" r="5" fill="#CC2200" fillOpacity=".75">
+                <animate attributeName="r" values="4;7;4" dur="1.5s" repeatCount="indefinite"/>
+              </circle>
+              <circle cx="155" cy="74" r="5" fill="#21BCA8" fillOpacity=".75">
+                <animate attributeName="r" values="4;7;4" dur="1.5s" begin=".5s" repeatCount="indefinite"/>
+              </circle>
+              <circle cx="202" cy="72" r="5" fill="#9B59F5" fillOpacity=".75">
+                <animate attributeName="r" values="4;7;4" dur="1.5s" begin="1s" repeatCount="indefinite"/>
+              </circle>
+            </svg>
+          </div>
+        </div>
+      ),
+      items:[
+        {h:'Stress spikes BG without food', b:'Cortisol and adrenaline signal the liver to dump stored glucose. A difficult conversation can raise BG by 30–80 mg/dL.'},
+        {h:'Dehydration concentrates blood sugar', b:'Dehydration does not create new glucose — it concentrates existing glucose in less fluid, making readings look higher than they are.'},
+        {h:'Poor sleep creates insulin resistance', b:'Even one night under 6 hours can increase insulin resistance by 25%. CGM alarms make this especially cruel.'},
+        {h:'Rotate injection sites always', b:'Repeated injections in the same spot build fibrous lumps that absorb insulin unpredictably — causing unexplained highs and lows.'},
+      ],
+    },
+    {
+      num:'06', title:'Winning at Time-in-Range', color:C.root,
+      summary:'TIR tells you what your day actually looked like. Aim for over 70% in range.',
+      scene: () => (
+        <div style={{margin:'0 -16px',background:'linear-gradient(180deg,#EAFFF4,#C8F5DF)',overflow:'hidden',position:'relative'}}>
+          {/* Stat header */}
+          <div style={{display:'flex',alignItems:'center',gap:14,padding:'14px 20px 8px'}}>
+            <div style={{fontSize:'3.2rem',fontWeight:900,lineHeight:1,color:'#16804A',fontFamily:"'Playfair Display',Georgia,serif"}}>78%</div>
+            <div>
+              <div style={{fontSize:'.72rem',fontWeight:900,color:'#16804A',letterSpacing:'.1em'}}>TIME IN RANGE</div>
+              <div style={{fontSize:'.68rem',fontWeight:600,color:'rgba(22,128,74,.55)',marginTop:2}}>70–180 mg/dL · goal: {'>'}70%</div>
+            </div>
+            <div style={{marginLeft:'auto',background:'rgba(22,128,74,.12)',border:'1.5px solid rgba(22,128,74,.28)',borderRadius:10,padding:'5px 12px',textAlign:'center'}}>
+              <div style={{fontSize:'.6rem',fontWeight:900,color:'#16804A',letterSpacing:'.07em'}}>TODAY</div>
+              <div style={{fontSize:'.88rem',fontWeight:900,color:'#16804A'}}>✓ On track</div>
+            </div>
+          </div>
+          {/* Chart: HTML text labels (crisp) + SVG paths-only (stretches fine without text) */}
+          <div style={{position:'relative',height:110}}>
+            {/* HTML labels — never stretch, always crisp */}
+            <div style={{position:'absolute',top:6,left:18,fontSize:9,color:'#16804A',fontWeight:800,opacity:.7}}>180</div>
+            <div style={{position:'absolute',top:64,left:18,fontSize:9,color:'#16804A',fontWeight:800,opacity:.7}}>70</div>
+            <div style={{position:'absolute',bottom:8,left:18,fontSize:8,color:'rgba(22,128,74,.5)',fontWeight:700}}>6am</div>
+            <div style={{position:'absolute',bottom:8,left:'50%',transform:'translateX(-50%)',fontSize:8,color:'rgba(22,128,74,.5)',fontWeight:700,whiteSpace:'nowrap'}}>12pm</div>
+            <div style={{position:'absolute',bottom:8,right:18,fontSize:8,color:'rgba(22,128,74,.5)',fontWeight:700}}>12am</div>
+            {/* SVG — paths only (no text), preserveAspectRatio:none is safe here */}
+            <svg width="100%" height="100%" viewBox="0 0 375 110" preserveAspectRatio="none" style={{position:'absolute',top:0,left:0,display:'block'}}>
+              <line x1="0" y1="18" x2="375" y2="18" stroke="#16804A" strokeOpacity=".2" strokeWidth=".8"/>
+              <line x1="0" y1="78" x2="375" y2="78" stroke="#16804A" strokeOpacity=".2" strokeWidth=".8"/>
+              <rect x="0" y="18" width="375" height="60" fill="#2ECC71" fillOpacity=".1"/>
+              <path d="M0,48 Q47,32 94,48 Q141,64 188,48 Q235,32 282,48 Q329,64 375,48 L375,110 L0,110 Z" fill="#2ECC71" fillOpacity=".22">
+                <animate attributeName="d" values="M0,48 Q47,32 94,48 Q141,64 188,48 Q235,32 282,48 Q329,64 375,48 L375,110 L0,110 Z;M0,48 Q47,58 94,48 Q141,38 188,48 Q235,58 282,48 Q329,38 375,48 L375,110 L0,110 Z;M0,48 Q47,32 94,48 Q141,64 188,48 Q235,32 282,48 Q329,64 375,48 L375,110 L0,110 Z" dur="3.2s" repeatCount="indefinite"/>
+              </path>
+              <path d="M0,48 Q47,32 94,48 Q141,64 188,48 Q235,32 282,48 Q329,64 375,48" fill="none" stroke="#2ECC71" strokeWidth="3.5" strokeLinecap="round">
+                <animate attributeName="d" values="M0,48 Q47,32 94,48 Q141,64 188,48 Q235,32 282,48 Q329,64 375,48;M0,48 Q47,58 94,48 Q141,38 188,48 Q235,58 282,48 Q329,38 375,48;M0,48 Q47,32 94,48 Q141,64 188,48 Q235,32 282,48 Q329,64 375,48" dur="3.2s" repeatCount="indefinite"/>
+              </path>
+            </svg>
+          </div>
+        </div>
+      ),
+      items:[
+        {h:'TIR beats A1C as a daily goal', b:'A1C averages 90 days and hides dangerous swings. Time-in-Range (70–180 mg/dL) tells you what your day actually looked like.'},
+        {h:'Small habits, big results', b:'Pre-bolusing, post-meal walks, site rotation, stress management — consistent small habits change your TIR more than occasional perfect days.'},
+        {h:'Temperature affects insulin speed', b:'Insulin absorbs faster in heat and slower in cold. Exercise also speeds absorption at injection sites. These effects explain unexpected swings.'},
+        {h:'Track patterns, not just numbers', b:'A single BG reading tells you almost nothing. The trend and what happened in the 2–3 hours before tell you everything.'},
+      ],
+    },
+  ];
+
+  const s = sections[step];
+
+  return (
+    <div style={{display:'flex',flexDirection:'column',height:'100%',background:'var(--bg)'}}>
+      {/* Horizontal snap scroll */}
+      <div ref={scrollRef} style={{
+        flex:1, display:'flex', overflowX:'auto', overflowY:'hidden',
+        scrollSnapType:'x mandatory', WebkitOverflowScrolling:'touch',
+        scrollbarWidth:'none',
+      }}>
+        {sections.map((sec, si) => (
+          <div key={si} style={{
+            flexShrink:0, width:'100%', scrollSnapAlign:'start',
+            overflowY:'auto', scrollbarWidth:'none',
+            display:'flex', flexDirection:'column',
+          }}>
+            {/* Scene FIRST — visual leads, inside 16px card padding */}
+            <div style={{padding:'16px 16px 0'}}>
+              <sec.scene/>
+            </div>
+            {/* Badge title row — below the visual */}
+            <div style={{display:'flex',alignItems:'center',gap:12,padding:'14px 16px 10px',borderBottom:'1px solid var(--border)'}}>
+              <div style={{
+                minWidth:38, height:38, borderRadius:10,
+                background:`${sec.color}18`, border:`1.5px solid ${sec.color}35`,
+                display:'flex', alignItems:'center', justifyContent:'center',
+                fontSize:'.78rem', fontWeight:900, color:sec.color, fontFamily:'monospace', flexShrink:0,
+              }}>{sec.num}</div>
+              <div>
+                <div style={{fontSize:'1.05rem',fontWeight:900,color:'var(--text)',fontFamily:"'Playfair Display',Georgia,serif",lineHeight:1.2}}>{sec.title}</div>
+                <div style={{fontSize:'.74rem',color:'var(--text-mid)',fontWeight:600,marginTop:3,lineHeight:1.35}}>{sec.summary}</div>
+              </div>
+            </div>
+            {/* Tips */}
+            <div style={{padding:'12px 16px 24px',display:'flex',flexDirection:'column',gap:11}}>
+              {sec.items.map((tip,ti) => (
+                <div key={ti} style={{display:'flex',gap:10,alignItems:'flex-start'}}>
+                  <div style={{width:6,height:6,borderRadius:'50%',background:sec.color,flexShrink:0,marginTop:5}}/>
+                  <div>
+                    <div style={{fontWeight:800,fontSize:'.86rem',color:'var(--text)',marginBottom:2}}>{tip.h}</div>
+                    <div style={{fontSize:'.79rem',color:'var(--text-mid)',lineHeight:1.6,fontWeight:600}}>{tip.b}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      {/* Dot nav */}
+      <div style={{
+        display:'flex',alignItems:'center',justifyContent:'center',gap:7,
+        padding:'8px 0 12px',
+        borderTop:'1px solid var(--border)',
+        background:'var(--bg)',
+        flexShrink:0,
+      }}>
+        {sections.map((_,i) => (
+          <div key={i} onClick={() => goTo(i)} style={{
+            height:8, borderRadius:99, cursor:'pointer',
+            width: i===step ? 26 : 8,
+            background: i===step ? sections[i].color : `${sections[step].color}30`,
+            transition:'all .3s ease',
+          }}/>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+
+
+/* ════════════════════════════════════════
+   LOVE PAGE
+════════════════════════════════════════ */
+function LovePage() {
+  const photoStyle = (pos) => ({
+    width:'100%', height:'100%', objectFit:'cover',
+    display:'block', objectPosition: pos || 'center',
+  });
+  const cell = {
+    borderRadius:18, overflow:'hidden', aspectRatio:'1 / 1',
+    boxShadow:'0 4px 16px rgba(232,38,90,.12)',
+    border:'2px solid rgba(232,38,90,.1)',
+  };
+  return (
+    <div style={{
+      minHeight:'100%', padding:'0 0 32px',
+      background:'linear-gradient(160deg,#FFF0F5 0%,#F8F4FF 60%,#F0F8FF 100%)',
+      fontFamily:"'Nunito',sans-serif",
+    }}>
+      {/* Header */}
+      <div style={{textAlign:'center', padding:'28px 20px 16px'}}>
+        <div style={{fontSize:'3rem', marginBottom:6, lineHeight:1}}>💗</div>
+        <h1 style={{
+          margin:0, fontSize:'1.65rem', fontWeight:900,
+          background:'linear-gradient(135deg,#E8265A,#B44FE8)',
+          WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent',
+        }}>For You</h1>
+      </div>
+
+      {/* Photos 1–2 */}
+      <div style={{padding:'0 16px 16px'}}>
+        <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:10}}>
+          <div style={cell}><img src="IMG_6459.JPG" alt="" style={photoStyle('center')}/></div>
+          <div style={cell}><img src="IMG_0088.JPG" alt="" style={photoStyle('center')}/></div>
+        </div>
+      </div>
+
+      {/* Letter */}
+      <div style={{
+        margin:'0 16px 16px',
+        background:'white', borderRadius:20, padding:'24px 22px',
+        boxShadow:'0 4px 24px rgba(232,38,90,.10)',
+        border:'1.5px solid rgba(232,38,90,.08)',
+      }}>
+        <p style={{
+          margin:0, fontSize:'.92rem', color:'#4A1530',
+          lineHeight:1.85, fontWeight:600, whiteSpace:'pre-line',
+        }}>{`Emma,
+
+I know that having type 1 diabetes has been a challenge you have had to constantly deal with every single day. Some days being easier than others. The unpredictable highs after a meal, the lows in the middle of the night, CGM errors, and so many more. However, God knew before you were born this was something you were going to have to deal with. He knew that only you could handle this burden as well as you do. He intertwined determination, courage, responsibility, and hope into your soul. No one deals with T1D as beautifully and as gracefully as you do. This is my attempt to show you truly how far you have come and are going.
+
+I love you so much,
+Happy Birthday`}</p>
+      </div>
+
+      {/* Photos 3–4 */}
+      <div style={{padding:'0 16px 16px'}}>
+        <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:10}}>
+          <div style={cell}><img src="IMG_0396.JPG" alt="" style={photoStyle('center top')}/></div>
+          <div style={cell}><img src="IMG_0355.JPG" alt="" style={photoStyle('center')}/></div>
+        </div>
+      </div>
+
+      {/* Stats */}
+      <div style={{margin:'0 16px 16px'}}>
+        <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:10}}>
+          {[
+            {num:'~14,600',   label:'Units of insulin'},
+            {num:'24,800',    label:'Hours managing T1D'},
+            {num:'18,600',    label:'BG snacks eaten'},
+            {num:'22,000',    label:'Finger pricks'},
+            {num:'1.8M',      label:'Carbs counted'},
+            {num:'~487',      label:'Pods used'},
+          ].map((s,i) => (
+            <div key={i} style={{
+              background:'white', borderRadius:18, padding:'16px 14px',
+              boxShadow:'0 4px 16px rgba(232,38,90,.09)',
+              border:'1.5px solid rgba(232,38,90,.08)',
+              textAlign:'center',
+            }}>
+              <div style={{
+                fontSize:'1.45rem', fontWeight:900, lineHeight:1,
+                background:'linear-gradient(135deg,#E8265A,#B44FE8)',
+                WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent',
+                marginBottom:5,
+              }}>{s.num}</div>
+              <div style={{fontSize:'.75rem', fontWeight:800, color:'#4A1530', lineHeight:1.3}}>{s.label}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Photos 5–6 */}
+      <div style={{padding:'0 16px'}}>
+        <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:10}}>
+          <div style={cell}><img src="IMG_0323.JPG" alt="" style={photoStyle('center')}/></div>
+          <div style={cell}><img src="IMG_0186.JPG" alt="" style={photoStyle('center')}/></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+/* ════════════════════════════════════════
+   SPLASH SCREEN
+════════════════════════════════════════ */
+function SplashScreen({ onEnter }) {
+  const [leaving, setLeaving] = useState(false);
+  const [pressed, setPressed] = useState(false);
+
+  function handleClick() {
+    if (leaving) return;
+    setPressed(true);
+    setTimeout(() => setLeaving(true), 120);
+    setTimeout(onEnter, 700);
+  }
+
+  // Floating mini-hearts config
+  const floaters = [
+    {x:'12%', delay:'0s',   size:18, dur:'6s'},
+    {x:'25%', delay:'1.2s', size:12, dur:'7s'},
+    {x:'42%', delay:'0.5s', size:22, dur:'5.5s'},
+    {x:'60%', delay:'2s',   size:14, dur:'8s'},
+    {x:'75%', delay:'0.8s', size:20, dur:'6.5s'},
+    {x:'88%', delay:'1.6s', size:11, dur:'7.5s'},
+  ];
+
+  return (
+    <div style={{
+      position:'fixed', inset:0,
+      background:'linear-gradient(160deg,#FFF0F5 0%,#F5F4FF 50%,#F0F8FF 100%)',
+      display:'flex', flexDirection:'column',
+      alignItems:'center', justifyContent:'center',
+      zIndex:2000, overflow:'hidden',
+      opacity: leaving ? 0 : 1,
+      transform: leaving ? 'scale(1.04)' : 'scale(1)',
+      transition:'opacity .55s ease, transform .55s ease',
+    }}>
+
+      {/* Dot grid */}
+      <div style={{
+        position:'absolute', inset:0, pointerEvents:'none',
+        backgroundImage:'radial-gradient(rgba(255,107,107,.12) 1.5px, transparent 1.5px)',
+        backgroundSize:'24px 24px',
+      }}/>
+
+      {/* Floating hearts */}
+      {floaters.map((f,i) => (
+        <div key={i} style={{
+          position:'absolute', left:f.x, bottom:'-40px',
+          fontSize:f.size, opacity:.35, pointerEvents:'none',
+          animation:`floatUp ${f.dur} ${f.delay} ease-in infinite`,
+        }}>❤️</div>
+      ))}
+
+      {/* Main heart button */}
+      <button
+        onClick={handleClick}
+        onMouseDown={() => setPressed(true)}
+        onMouseUp={() => setPressed(false)}
+        onTouchStart={() => setPressed(true)}
+        onTouchEnd={() => { setPressed(false); handleClick(); }}
+        style={{
+          background:'none', border:'none', cursor:'pointer',
+          outline:'none', WebkitTapHighlightColor:'transparent',
+          transform: pressed ? 'scale(0.93)' : 'scale(1)',
+          transition:'transform .15s cubic-bezier(.34,1.56,.64,1)',
+          animation: pressed ? 'none' : 'heartbeat 2.4s ease-in-out infinite',
+          display:'block',
+        }}
+      >
+        {/* viewBox has 28px padding on all sides so the blur glow never clips */}
+        <svg viewBox="-28 -28 256 232" width="300" height="272" style={{display:'block',overflow:'visible'}}>
+          <defs>
+            <linearGradient id="hg1" x1="20%" y1="0%" x2="80%" y2="100%">
+              <stop offset="0%"   stopColor="#FF8FA3"/>
+              <stop offset="45%"  stopColor="#FF5277"/>
+              <stop offset="100%" stopColor="#E8265A"/>
+            </linearGradient>
+            <linearGradient id="hg-shine" x1="10%" y1="0%" x2="50%" y2="70%">
+              <stop offset="0%"   stopColor="rgba(255,255,255,.45)"/>
+              <stop offset="100%" stopColor="rgba(255,255,255,0)"/>
+            </linearGradient>
+            {/* Soft outer glow */}
+            <filter id="hglow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="9" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+
+          {/* Main heart — cubic bezier giving smooth rounded lobes and sharp bottom tip */}
+          <path
+            d="M 100,170
+               C 55,145 8,112 8,68
+               C 8,36 30,10 58,10
+               C 74,10 88,18 100,32
+               C 112,18 126,10 142,10
+               C 170,10 192,36 192,68
+               C 192,112 145,145 100,170 Z"
+            fill="url(#hg1)"
+            filter="url(#hglow)"
+          />
+
+          {/* Gloss shine on upper-left lobe */}
+          <path
+            d="M 100,170
+               C 55,145 8,112 8,68
+               C 8,36 30,10 58,10
+               C 74,10 88,18 100,32
+               C 112,18 126,10 142,10
+               C 170,10 192,36 192,68
+               C 192,112 145,145 100,170 Z"
+            fill="url(#hg-shine)"
+          />
+
+          {/* T1D — centered at the visual heart of the shape */}
+          <text
+            x="100" y="80"
+            textAnchor="middle"
+            dominantBaseline="central"
+            fill="white"
+            fontSize="46"
+            fontWeight="900"
+            fontFamily="'Playfair Display',Georgia,serif"
+            letterSpacing="3"
+          >T1D</text>
+        </svg>
+      </button>
+
+      {/* Tap hint */}
+      <div style={{
+        marginTop:28, textAlign:'center',
+        animation:'fadeUp .6s .4s cubic-bezier(.16,1,.3,1) both',
+      }}>
+        <div style={{
+          fontSize:'1.05rem', fontWeight:800,
+          color:'#E8265A', letterSpacing:'.02em',
+          fontFamily:"'Nunito',sans-serif",
+        }}>Tap to open</div>
+        <div style={{
+          fontSize:'.82rem', color:'rgba(180,80,110,.7)',
+          marginTop:5, fontWeight:600,
+          fontFamily:"'Nunito',sans-serif",
+        }}>A learning guide made with ❤️</div>
+      </div>
+
+      <style>{`
+        @keyframes heartbeat {
+          0%,100% { transform:scale(1); }
+          14%      { transform:scale(1.07); }
+          28%      { transform:scale(1); }
+          42%      { transform:scale(1.05); }
+          56%      { transform:scale(1); }
+        }
+        @keyframes floatUp {
+          0%   { transform:translateY(0) rotate(-8deg); opacity:0; }
+          10%  { opacity:.4; }
+          90%  { opacity:.25; }
+          100% { transform:translateY(-110vh) rotate(12deg); opacity:0; }
+        }
+      `}</style>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════
+   APP
+════════════════════════════════════════ */
+function App() {
+  const [splashDone, setSplashDone] = useState(false);
+
+  if (!splashDone) {
+    return <SplashScreen onEnter={() => setSplashDone(true)} />;
+  }
+
+  return (
+    <HashRouter>
+      <div className="shell">
+        <div className="page-area">
+          <Switch>
+            <Route exact path="/"          component={MindMapPage}  />
+            <Route       path="/sim"       component={SimulatorPage}/>
+            <Route       path="/quiz"      component={QuizPage}     />
+            <Route       path="/protips"   component={ProTipsPage} />
+            <Route       path="/love"      component={LovePage}    />
+          </Switch>
+        </div>
+        <BottomNav/>
+      </div>
+    </HashRouter>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
