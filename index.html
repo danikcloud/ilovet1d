@@ -1066,7 +1066,7 @@ function SimulatorPage() {
 
             {/* Pulsing current dot */}
             {wData.length > 0 && <>
-              <circle cx={curX} cy={curY} r="8" fill={st.color} fillOpacity=".15" clipPath="url(#cClip)" style={{animation:running?'pulse 1.2s ease-in-out infinite':''}}/>
+              <circle cx={curX} cy={curY} r="8" fill={st.color} fillOpacity=".15" clipPath="url(#cClip)" style={{animation:running?'pulse 1.2s ease-in-out infinite':'',transformBox:'fill-box',transformOrigin:'center'}}/>
               <circle cx={curX} cy={curY} r="4" fill={st.color} clipPath="url(#cClip)"/>
             </>}
           </svg>
