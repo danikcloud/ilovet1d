@@ -202,18 +202,18 @@
     .speed-btn.active{border-color:var(--c-target);color:var(--c-target);background:rgba(29,185,84,.1)}
 
     /* event panel */
-    .event-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+    .event-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-bottom:10px}
     .ev-card{
-      background:var(--surface);border:1.5px solid var(--border);border-radius:14px;
-      padding:12px;cursor:pointer;transition:all .18s;
-      display:flex;flex-direction:column;gap:4px;
+      background:var(--surface);border:1.5px solid var(--border);border-radius:10px;
+      padding:7px 6px;cursor:pointer;transition:all .18s;
+      display:flex;flex-direction:column;gap:2px;
       box-shadow:0 1px 8px rgba(110,80,220,.06);
     }
     .ev-card:hover{border-color:rgba(110,80,220,.3);background:var(--bg2);transform:translateY(-1px);box-shadow:var(--shadow)}
     .ev-card.active{border-color:var(--c-auto);background:rgba(33,188,168,.08)}
-    .ev-icon{font-size:1.5rem}
-    .ev-label{font-size:.82rem;font-weight:800;color:var(--text)}
-    .ev-sub{font-size:.72rem;color:var(--text-mid);font-weight:600}
+    .ev-icon{font-size:1.15rem}
+    .ev-label{font-size:.72rem;font-weight:800;color:var(--text);line-height:1.2}
+    .ev-sub{font-size:.62rem;color:var(--text-mid);font-weight:600;line-height:1.2}
 
     .ev-options{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
     .ev-opt{
@@ -675,13 +675,7 @@ function BottomNav() {
         </Link>
       ))}
 
-      {/* Secret heart — appears after 2 minutes */}
-      {showHeart && (
-        <Link to="/love" className="bnav-heart heart-nav-enter" style={{opacity: loc.pathname==='/love'?1:.85}}>
-          <span className="bnav-heart-icon">💗</span>
-          <span className="bnav-heart-label">For You</span>
-        </Link>
-      )}
+      {/* Secret heart — hidden */}
 
       {rightItems.map(({to,Icon,l}) => (
         <Link key={to} to={to} className={`bnav-item${loc.pathname===to?' active':''}`}>
